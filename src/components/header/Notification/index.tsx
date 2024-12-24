@@ -22,7 +22,7 @@ const NotifyItem = ({ time, message }: NotifyItemProps) => {
 const Notification = () => {
   const notifications: NotifyItemProps[] = [
     {
-      time: new Date("7/11/2024"),
+      time: new Date("4/12/2024"),
       message: "@JohnSmith approved your Timesheet",
     },
     {

@@ -50,7 +50,7 @@ const TechSupportTab = () => {
   const [enquiries, setEnquiries] = useState<Enquires[]>([]);
   const [selectedRecord, setSelectedRecord] = useState<any>(null);
   const [dialogVisible, setDialogVisible] = useState(false);
-  const token = localStorage.getItem('bearerToken') || '';
+  const token = localStorage.getItem('cxspsa') || '';
   const userTimezone = Intl.DateTimeFormat().resolvedOptions().timeZone;
   const [loading, setLoading] = useState<boolean>(false);
 

@@ -1,6 +1,6 @@
 .header {
   padding: 12px 24px;
-  background-color: #f6f8fa;
+  background-color: #ffffff;
   border-bottom: 2px solid #d4dae1;
 }
 
@@ -10,8 +10,8 @@
   color: #8a8e8e;
 }
 .companyLogo{
-  height: 70px;
-  width: 150px;
+  height: 50px;
+  width: 100px;
 }
 
 .logo:hover {

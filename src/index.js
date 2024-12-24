@@ -14,7 +14,8 @@ import {
 } from "chart.js";
 import App from "./App";
 import { registerLicense } from "@syncfusion/ej2-base";
-import { AuthProvider } from './pages/auth/AuthContext.js';
+import { GlobalContextProvider } from "./lib/context";
+// import { AuthProvider } from './pages/auth/AuthContext.js';
 
 
 // Register Syncfusion License Key
@@ -33,14 +34,12 @@ Chart.register(
 
 const root = ReactDOM.createRoot(document.getElementById("root"));
 root.render(
-  <React.StrictMode>
+    <GlobalContextProvider>
     {/* <ConfigProvider theme={{ token: { colorPrimary: "#8a8e8e" } }}> */}
     <ConfigProvider>
       <BrowserRouter>
-      <AuthProvider>
       <App />
-      </AuthProvider>
       </BrowserRouter>
     </ConfigProvider>
-  </React.StrictMode>
+    </GlobalContextProvider>
 );

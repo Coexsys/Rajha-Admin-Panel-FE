@@ -2,21 +2,39 @@ import { Flex, Space, Table, Button, Modal, Form, List, Tabs, InputNumber, Spin,
 import type { TabsProps } from 'antd';
 import styles from "./styles.module.css";
 import { Row, Col, Typography } from 'antd';
-
-import {
-  IconExternalLink,
-  IconFileExcel,
-  IconRefresh,
-  IconHelp,
-} from "@tabler/icons-react";
-
-
-import React, { useEffect, useState, useRef, useMemo } from 'react';
+import React, { useEffect, useState, useRef, useMemo, useContext } from 'react';
 import axios from 'axios';
-import { Padding } from "@syncfusion/ej2-react-documenteditor";
-const token = localStorage.getItem('bearerToken') || '';
+import { useSearchParams } from "react-router-dom";
+import { GlobalContext } from "../../../lib/context";
 
-console.log(token)
+
+
+// const token = localStorage.getItem('cxspsa') || '';
+const useAuth = () => {
+  const [token, setToken] = useState<string | null>(null);
+  const [isLoading, setIsLoading] = useState(true);
+
+  useEffect(() => {
+    const getToken = async () => {
+      try {
+        const storedToken = localStorage.getItem('cxspsa');
+        if (storedToken) {
+          setToken(storedToken);
+        }
+      } catch (error) {
+        console.error('Error getting auth token:', error);
+      } finally {
+        setIsLoading(false);
+      }
+    };
+
+    getToken();
+  }, []);
+
+  return { token, isLoading };
+};
+
+
 interface LicenseData {
   total_licenses: number;
   plan_name: string;
@@ -72,6 +90,8 @@ interface OrganizedPlan extends ZohoPlan {
 }
 
 const DashboardTab: React.FC = () => {
+  // Use the auth hook
+  const { token, isLoading: authLoading } = useAuth();
   const hasFetchedData = useRef(false); // useRef persists across re-renders
   const [licenses, setLicenses] = useState<LicenseData[]>([]);
   const [subscriptions, setSubscriptions] = useState<LicenseData[]>([]);
@@ -86,9 +106,6 @@ const DashboardTab: React.FC = () => {
   const [subscriptionId, setSubscriptionId] = useState<string>('');
   const [planBillingData, setplanBillingData] = useState<any>(null);
   const [nextPaymentDetails, setNextPaymentDetails] = useState([]);
-
-
-
   const [loading, setLoading] = useState(true);
   const [isModalVisible, setIsModalVisible] = useState(false);
   const [removeModalVisible, setIsRemoveModalVisible] = useState(false);
@@ -99,10 +116,30 @@ const DashboardTab: React.FC = () => {
   const [monthlyLicensePlans, setMonthlyLicensePlans] = useState<LicenseData[]>([]);
   const [yearlyLicensePlans, setYearlyLicensePlans] = useState<LicenseData[]>([]);
   const [licensedPlan, setLicensedPlan] = useState<LicenseData[]>([]);
-
   const baseURL = `${process.env.REACT_APP_BACKEND_URL || ""}api/`;
+  const { profile, setProfile } = useContext(GlobalContext);
+
+
+  const [searchParams] = useSearchParams();
+  const hostedId = searchParams.get("hostedpage_id");
+
+  
+  // Create an axios instance with authentication
+  const api = useMemo(() => {
+    return axios.create({
+      baseURL,
+      headers: token ? {
+        'Authorization': `Bearer ${token}`,
+        'Content-Type': 'application/json',
+      } : {}
+    });
+  }, [token, baseURL]);
 
   const fetchData = async () => {
+    if (!token) {
+      message.error('Authentication required');
+      return;
+    }
     try {
       setLoading(true);
       const response = await fetch(baseURL + 'licenses', {
@@ -140,6 +177,10 @@ const DashboardTab: React.FC = () => {
     }
   };
   const fetchNextPaymentDetails = async () => {
+    if (!token) {
+      message.error('Authentication required');
+      return;
+    }
     try {
       setLoading(true);
       const response = await fetch(baseURL + 'get-next-payment-details', {
@@ -210,15 +251,56 @@ const DashboardTab: React.FC = () => {
     }
   };
 
-  useEffect(() => {
-    // setLoading(true)
-    if (!hasFetchedData.current) {
-      fetchData();
-      fetchNextPaymentDetails();
-      fetchPlans();
-      hasFetchedData.current = true;
+  const fetchSubscriptionDetails = async (id: string) => {
+    if (!token) {
+      message.error('Authentication required');
+      return;
     }
-  }, [loading]);
+    try {
+      setLoading(true);
+      const response = await fetch(baseURL + `hostedpage/${id}`, {
+        method: 'GET',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${token}`,
+        },
+      });
+      const result = await response.json(); // Assuming the API returns JSON data
+      console.log("Updated Subscription Details:", result);
+
+      // Handle subscription update in the UI or state
+      alert("Your subscription has been successfully upgraded!");
+      
+    } catch (error) {
+      // console.error('Error fetching data:', error);
+      console.error("Error fetching subscription details:", error.response?.data || error.message);
+      alert("Failed to verify your subscription upgrade. Please contact support.");
+    } finally {
+      setTimeout(() => {
+        // Simulating response from backend
+        setLoading(false);
+      }, 3000); // Simulate 3 seconds delay
+    }
+  }
+
+  useEffect(() => {
+    if (!authLoading && token) {
+      // setLoading(true)
+      if (!hasFetchedData.current) {
+        fetchData();
+        fetchNextPaymentDetails();
+        fetchPlans();
+        if (hostedId) {
+          fetchSubscriptionDetails(hostedId);
+          // Remove query parameters from the URL
+          const newUrl = window.location.pathname; // Get the base path
+          window.history.replaceState(null, "", newUrl); // Replace URL without params
+        }
+        hasFetchedData.current = true;
+      }
+    }
+  }, [token, authLoading, hostedId]);
+  // }, [loading]);
   useEffect(() => {
     console.log(licensedPlan);
   }, [licensedPlan])
@@ -278,14 +360,14 @@ const DashboardTab: React.FC = () => {
 
   // Function to remove the last license row
   const openRemoveLicense = () => {
-      // Reset all licenses to 0 when opening modal
-      const resetLicensedPlan = licensedPlan.map(record => ({
-        ...record,
-        licenses_to_remove: 0
-      }));
-      setLicensedPlan(resetLicensedPlan);
-      setHasSelectedLicenses(false);
-      setSelectedPlanId(null);
+    // Reset all licenses to 0 when opening modal
+    const resetLicensedPlan = licensedPlan.map(record => ({
+      ...record,
+      licenses_to_remove: 0
+    }));
+    setLicensedPlan(resetLicensedPlan);
+    setHasSelectedLicenses(false);
+    setSelectedPlanId(null);
     setIsRemoveModalVisible(true);
   };
 
@@ -336,12 +418,12 @@ const DashboardTab: React.FC = () => {
     setPlans(updatedPlans);
   };
   const [hasSelectedLicenses, setHasSelectedLicenses] = useState(false);
-  
+
 
   const handleLicenseChange = (value: number | null, recordKey: string, maxAvailable: number) => {
-      // Handle null value from InputNumber
+    // Handle null value from InputNumber
     const numericValue = value === null ? 0 : value;
-    
+
     // If trying to select a different plan when one is already selected
     if (selectedPlanId && selectedPlanId !== recordKey && numericValue > 0) {
       message.error('You can only remove licenses from one plan at a time');
@@ -361,62 +443,25 @@ const DashboardTab: React.FC = () => {
         } else if (validatedValue === 0 && selectedPlanId === recordKey) {
           setSelectedPlanId(null);
         }
-        
-        return { 
-          ...record, 
-          licenses_to_remove: validatedValue 
+
+        return {
+          ...record,
+          licenses_to_remove: validatedValue
         };
       }
       return record;
     });
-    
+
     const hasLicenses = updatedDataSource.some(record => record.licenses_to_remove > 0);
     setHasSelectedLicenses(hasLicenses);
-    
-    setLicensedPlan(updatedDataSource);
-    // // Handle null value from InputNumber
-    // const numericValue = value === null ? 0 : value;
-    // // If trying to select a different plan when one is already selected
-    //   if (selectedPlanId && selectedPlanId !== recordKey && value > 0) {
-    //     message.error('You can only remove licenses from one plan at a time');
-    //     return;
-    //   }
-    // // Update the dataSource with the new value
-    // const updatedDataSource = licensedPlan.map((record) => {
-    //   if (record.subscription_id === recordKey) {
-    //     // Ensure value doesn't exceed available licenses
-    //     const validatedValue = Math.min(value, record.licenses_available);
-        
-    //     if (validatedValue > 0) {
-    //       setSelectedPlanId(recordKey);
-    //       setPlanCode(record.plan_code);
-    //       setPlanQnt(validatedValue);
-    //       setSubscriptionId(record.subscription_id);
-    //     } else if (value === 0 && selectedPlanId === recordKey) {
-    //       setSelectedPlanId(null);
-    //     }
-        
-    //     return { ...record, licenses_available: validatedValue };
-    //   }
-    //   return record;
-    // });
 
-    // // const updatedDataSource = licensedPlan.map((record) => {
-    // //   if (record.subscription_id === recordKey) {
-    // //     setPlanCode(record.plan_code)
-    // //     setPlanQnt(value);
-    // //     setSubscriptionId(record.subscription_id)
-    // //     return { ...record, licenses_available: value };
-    // //   }
-    // //   return record;
-    // // });
-    //  // Check if any licenses have been selected for removal
-    //  const hasLicenses = updatedDataSource.some(record => record.licenses_available > 0);
-    //  setHasSelectedLicenses(hasLicenses);
-     
-    //  setLicensedPlan(updatedDataSource);
+    setLicensedPlan(updatedDataSource);
   };
   const proceedSubscription = async () => {
+    if (!token) {
+      message.error('Authentication required');
+      return;
+    }
     try {
       // First validate form (for terms acceptance)
       await form.validateFields();
@@ -461,61 +506,21 @@ const DashboardTab: React.FC = () => {
       setLoading(false);
     }
 
-
-    // const formDataToSend = new FormData();
-    // formDataToSend.append('planCode', planCode);
-    // formDataToSend.append('planQnt', planQnt);
-    // if (planQnt == 0 ) {
-    //   message.error("Please set license quantity");
-    //   return;
-    // }
-    // setLoading(true)
-
-    // try {
-    //   await form.validateFields();
-    //   const response = await fetch(baseURL + 'buy_new_licenses', {
-    //     method: 'POST',
-    //     headers: {
-    //       // 'Content-Type':'multipart/form-data',
-    //       'Authorization': `Bearer ${token}`,
-    //     }, body: formDataToSend,
-    //   });
-    //   if (response.ok) {
-    //     message.success('User subscribed to selected plan successfully');
-    //     handleCancel();
-    //     const newData = await fetchData();  // Re-fetch all data after update
-    //   } else {
-    //     message.error('Unable to create subscriptions');
-    //     console.error('Failed to save the data.');
-    //   }
-    //   console.log('User subscribed to selected plan successfully', response.ok);
-    //   // let subscribe_id = response.su;
-    //   // navigate(`auth/signup-confirmation/${subscribe_id}`);
-    // } catch (error) {
-    //   // Handle error response from backend (e.g., wrong credentials)
-    //   if (axios.isAxiosError(error) && error.response) {
-    //     // setError(error.response.data.message || 'Reset failed');
-    //   } else {
-    //     // setError('An error occurred during login');
-    //   }
-    // } finally {
-    //   setTimeout(() => {
-    //     // Simulating response from backend
-    //     setLoading(false);
-    //   }, 3000); // Simulate 3 seconds delay
-    // }
-
   };
   const removeLicense = async () => {
+    if (!token) {
+      message.error('Authentication required');
+      return;
+    }
     try {
       // Validate that exactly one plan has licenses selected for removal
       const selectedPlans = licensedPlan.filter(record => record.licenses_to_remove > 0);
-      
+
       if (selectedPlans.length === 0) {
         message.error('Please select licenses to remove');
         return;
       }
-      
+
       if (selectedPlans.length > 1) {
         message.error('You can only remove licenses from one plan at a time');
         return;
@@ -528,7 +533,7 @@ const DashboardTab: React.FC = () => {
       formDataToSend.append('plan_code', planCode);
       formDataToSend.append('qty', planQnt.toString());
       formDataToSend.append('subscription_id', subscriptionId);
-      
+
       setLoading(true);
 
       const response = await fetch(baseURL + 'remove_licenses', {
@@ -558,90 +563,6 @@ const DashboardTab: React.FC = () => {
     }
   };
 
-  // const removeLicense = async () => {
-  //   try {
-  //     // Validate that at least one license is selected for removal
-  //     if (!hasSelectedLicenses) {
-  //       message.error('Please select at least one license to remove');
-  //       return;
-  //     }
-
-  //     // Validate form (for terms acceptance)
-  //     await form.validateFields();
-
-  //     const formDataToSend = new FormData();
-  //     formDataToSend.append('plan_code', planCode);
-  //     formDataToSend.append('qty', planQnt);
-  //     formDataToSend.append('subscription_id', subscriptionId);
-      
-  //     setLoading(true);
-
-  //     const response = await fetch(baseURL + 'remove_licenses', {
-  //       method: 'POST',
-  //       headers: {
-  //         'Authorization': `Bearer ${token}`,
-  //       },
-  //       body: formDataToSend,
-  //     });
-
-  //     if (response.ok) {
-  //       message.success('Licenses removed successfully');
-  //       handleCancel();
-  //       await fetchData();  // Refresh data
-  //     } else {
-  //       const errorData = await response.json();
-  //       message.error(errorData.message || 'Failed to remove licenses');
-  //     }
-  //   } catch (error) {
-  //     if (axios.isAxiosError(error) && error.response) {
-  //       message.error(error.response.data.message || 'License removal failed');
-  //     } else {
-  //       message.error('An error occurred during license removal');
-  //     }
-  //   } finally {
-  //     setLoading(false);
-  //   }
-  // };
-
-  // const removeLicense = async () => {
-
-  //   const formDataToSend = new FormData();
-  //   formDataToSend.append('plan_code', planCode);
-  //   formDataToSend.append('qty', planQnt);
-  //   formDataToSend.append('subscription_id', subscriptionId);
-  //   setLoading(true);
-  //   try {
-  //     await form.validateFields();
-  //     const response = await fetch(baseURL + 'remove_licenses', {
-  //       method: 'POST',
-  //       headers: {
-  //         // 'Content-Type':'multipart/form-data',
-  //         'Authorization': `Bearer ${token}`,
-  //       }, body: formDataToSend,
-  //     });
-  //     if (response.ok) {
-  //       const newData = await fetchData();  // Re-fetch all data after update
-  //     } else {
-  //       console.error('Failed to save the data.');
-  //     }
-  //     console.log('User subscribed to selected plan successfully', response.ok);
-  //     // let subscribe_id = response.su;
-  //     // navigate(`auth/signup-confirmation/${subscribe_id}`);
-  //   } catch (error) {
-  //     // Handle error response from backend (e.g., wrong credentials)
-  //     if (axios.isAxiosError(error) && error.response) {
-  //       // setError(error.response.data.message || 'Reset failed');
-  //     } else {
-  //       // setError('An error occurred during login');
-  //     }
-  //   } finally {
-  //     setTimeout(() => {
-  //       // Simulating response from backend
-  //       setLoading(false);
-  //     }, 3000); // Simulate 3 seconds delay
-  //   }
-
-  // };
   // Calculate the grand total for each tab
   const calculateGrandTotal = (filteredPlans: ZohoPlan[]) =>
     filteredPlans.reduce((acc, plan) => acc + plan.total, 0);
@@ -677,9 +598,6 @@ const DashboardTab: React.FC = () => {
       key: 'total',
       render: (total: number) => `$${total.toFixed(2)}`,
     },
-
-
-
   ]
   // Define the columns for the table
   const remove_license_columns = [
@@ -708,7 +626,7 @@ const DashboardTab: React.FC = () => {
       title: 'Licenses to Remove',
       dataIndex: 'licenses_to_remove',
       key: 'licenses_to_remove',
-      render: (_:any, record:any) => (
+      render: (_: any, record: any) => (
         <InputNumber
           min={0}
           max={record.licenses_available}
@@ -721,40 +639,6 @@ const DashboardTab: React.FC = () => {
         />
       ),
     },
-
-    // {
-    //   title: 'Remove Available License',
-    //   dataIndex: 'licenses_available',
-    //   key: 'licenses_available',
-    //   render: (_:any, record:any) => (
-    //     <InputNumber
-    //     min={0}
-    //     max={record.licenses_available}
-    //     value={record.licenses_to_remove || 0}
-    //     onChange={(value) => handleLicenseChange(value, record.subscription_id, record.licenses_available)}
-    //     keyboard={true}
-    //     controls={true}
-    //     precision={0}
-    //     style={{ width: '100px' }}
-    //   />
-
-    //     // <InputNumber
-    //     //   min={0}
-    //     //   max={record.licenses_available}
-    //     //   value={record.licenses_available}
-    //     //   onChange={(value) => handleLicenseChange(value || 0, record.subscription_id)}
-    //     // />
-    //   ),
-
-    //   // render: (text: number, record: any) => (
-    //   //   <InputNumber
-    //   //     min={0}
-    //   //     max={record.total_licenses} // Ensure it can't exceed the total licenses
-    //   //     value={text}
-    //   //     onChange={(value) => handleLicenseChange(value as number, record.subscription_id)}
-    //   //   />
-    //   // ),
-    // },
     {
       title: 'Licenses Used',
       dataIndex: 'licenses_used',
@@ -762,6 +646,10 @@ const DashboardTab: React.FC = () => {
     },
   ];
   const handleListClick = async (subscription_id: string) => {
+    if (!token) {
+      message.error('Authentication required');
+      return;
+    }
     if (typeof subscription_id !== "undefined") {
       const formDataToSend = new FormData();
       formDataToSend.append('subscription_id', subscription_id);
@@ -789,9 +677,7 @@ const DashboardTab: React.FC = () => {
           setLoading(false);
         }, 3000); // Simulate 3 seconds delay
       }
-
     }
-
   };
   // Tabs configuration for Monthly and Yearly plans
   const tabItems: TabsProps['items'] = [
@@ -814,18 +700,6 @@ const DashboardTab: React.FC = () => {
             </Table.Summary.Row>
           )}
         />
-
-        // <Table columns={columns} dataSource={monthlyPlans} pagination={false} summary={() => (
-        //   <Table.Summary.Row>
-        //     <Table.Summary.Cell index={0} colSpan={3}>
-        //       <strong>Grand Total</strong>
-        //     </Table.Summary.Cell>
-        //     <Table.Summary.Cell index={3}>
-        //       <strong>${calculateGrandTotal(monthlyPlans).toFixed(2)}</strong>
-        //     </Table.Summary.Cell>
-        //   </Table.Summary.Row>
-        // )}
-        // />
       ),
     },
     {
@@ -847,20 +721,10 @@ const DashboardTab: React.FC = () => {
             </Table.Summary.Row>
           )}
         />
-
-        // <Table columns={columns} dataSource={yearlyPlans} pagination={false} summary={() => (
-        //   <Table.Summary.Row>
-        //     <Table.Summary.Cell index={0} colSpan={3}>
-        //       <strong>Grand Total</strong>
-        //     </Table.Summary.Cell>
-        //     <Table.Summary.Cell index={3}>
-        //       <strong>${calculateGrandTotal(yearlyPlans).toFixed(2)}</strong>
-        //     </Table.Summary.Cell>
-        //   </Table.Summary.Row>
-        // )} />
       ),
     },
   ];
+  const image_path = `${process.env.REACT_APP_BASE_URL || ""}` + "/images/default_face.png";
   const items: TabsProps['items'] = [
     {
       key: '1',
@@ -874,7 +738,7 @@ const DashboardTab: React.FC = () => {
             style={{ cursor: plan.subscription_id ? 'pointer' : 'default' }}
           >
             <List.Item.Meta
-              avatar={<Avatar src="" />}
+              avatar={<Avatar src={image_path} />}
               title={
                 plan.subscription_id ? (
                   <a style={{ color: '#1890ff' }}>{plan.plan_name}</a> // Link color styling
@@ -909,7 +773,7 @@ const DashboardTab: React.FC = () => {
             style={{ cursor: plan.subscription_id ? 'pointer' : 'default' }}
           >
             <List.Item.Meta
-              avatar={<Avatar src="" />}
+              avatar={<Avatar src={image_path} />}
               title={
                 plan.subscription_id ? (
                   <a style={{ color: '#1890ff' }}>{plan.plan_name}</a> // Link color styling
@@ -929,15 +793,7 @@ const DashboardTab: React.FC = () => {
             />
           </List.Item>
         )}
-      // renderItem={(plan) => (
-      //   <List.Item onClick={() => handleListClick(plan.subscriptionId)} style={{ cursor: 'pointer' }}>
-      //     <List.Item.Meta
-      //       avatar={<Avatar src={plan.image} />}
-      //       title={plan.name}
-      //       description={`Total Licenses: 0, Available Licenses:0`}
-      //     />
-      //   </List.Item>
-      // )}
+
       />),
     },
   ];
@@ -951,7 +807,14 @@ const DashboardTab: React.FC = () => {
     { title: 'Plan Type', dataIndex: 'plan_type', key: 'plan_type' },
     { title: 'Payment Date', dataIndex: 'next_billing_at', key: 'next_billing_at' },
     { title: 'Total License', dataIndex: 'total_licenses', key: 'total_licenses' },
-    { title: 'Amount', dataIndex: 'amount', key: 'amount' },
+    {
+      title: 'Amount', dataIndex: 'amount', key: 'amount', render: (amount: string | number | null) => {
+        const numericAmount = Number(amount); // Convert to number
+        return isNaN(numericAmount)
+          ? "-" // Handle non-numeric cases
+          : `$${numericAmount.toFixed(2)}`;
+      },
+    },
     { title: 'Payment Method', dataIndex: 'payment_method', key: 'payment_method' },
 
   ];
@@ -970,7 +833,14 @@ const DashboardTab: React.FC = () => {
   const billingData = [
     { key: '1', field: 'Next Billing Date', value: nextBillingDate },
     { key: '2', field: 'Renew Until Cancelled', value: '-' },
-    { key: '3', field: 'Amount', value: amount },
+    {
+      key: '3', field: 'Amount', value: amount, render: (amount: string | number | null) => {
+        const numericAmount = Number(amount); // Convert to number
+        return isNaN(numericAmount)
+          ? "-" // Handle non-numeric cases
+          : `$${numericAmount.toFixed(2)}`;
+      },
+    },
   ];
 
   const cardColumns = [
@@ -993,7 +863,7 @@ const DashboardTab: React.FC = () => {
   // Function to show confirmation modal
   const showConfirm = () => {
     Modal.confirm({
-      title: 'Are you sure you want to update your subscription?',
+      title: 'Are you sure you want to update your payment details?',
       okText: 'Yes',
       cancelText: 'No',
       onOk: updateSubscription,
@@ -1001,21 +871,39 @@ const DashboardTab: React.FC = () => {
   };
 
   const updateSubscription = async () => {
+    if (!token) {
+      message.error('Authentication required');
+      return;
+    }
     try {
-      const response = await fetch(baseURL + 'subscription/update', {
+      setLoading(true);
+      const response = await fetch(baseURL + 'update-subscription-card', {
         method: 'POST',
         headers: {
           // 'Content-Type':'multipart/form-data',
           'Authorization': `Bearer ${token}`,
         },
       });
-      if (response.ok) {
-        message.success("Subscription updated successfully!");
+      const result = await response.json(); // Parse the JSON response
+      if (response.ok && result.success) {
+        // Show success message if the operation was successful
+        if (result.redirect_url) {
+          window.location.href = result.redirect_url; // Redirect if URL is provided
+          message.success(result.message || "Subscription updated successfully!");
+        }
       } else {
-        message.error("Failed to update subscription.");
+        // Show error message from the API if available
+        message.error(result.message || "Failed to update subscription.");
       }
     } catch (error) {
+      // Handle network or unexpected errors
       message.error("An error occurred while updating the subscription.");
+      console.error("Error updating subscription:", error);
+    } finally {
+      setTimeout(() => {
+        // Simulating response from backend
+        setLoading(false);
+      }, 3000); // Simulate 3 seconds delay
     }
   };
 
@@ -1054,6 +942,12 @@ const DashboardTab: React.FC = () => {
       title: 'Amount ($)',
       dataIndex: 'amount',
       key: 'amount',
+      render: (amount: string | number | null) => {
+        const numericAmount = Number(amount); // Convert to number
+        return isNaN(numericAmount)
+          ? "-" // Handle non-numeric cases
+          : `$${numericAmount.toFixed(2)}`;
+      },
     },
   ];
   const purchaseHistory = planBillingData && planBillingData.purchaseHistory ? planBillingData.purchaseHistory : [];
@@ -1069,6 +963,7 @@ const DashboardTab: React.FC = () => {
               <Col>
                 <Title level={4}>License Usage </Title>
               </Col>
+              {profile?.is_trial === false && (
               <Col>
                 <Button type="primary" onClick={showModal}>
                   Buy New License
@@ -1081,6 +976,8 @@ const DashboardTab: React.FC = () => {
                   Remove License
                 </Button>
               </Col>
+              )}
+
             </Row>
             <Row gutter={24}>
               <Col span={8} className={styles["row-gap"]}>
@@ -1095,14 +992,14 @@ const DashboardTab: React.FC = () => {
                 <Card>
                   <p className={styles["card-title"]}>{licensesAvailable}</p>
                   <p className={styles["card-description"]}>
-                    Licenses currently assigned
+                    Available Licenses
                   </p>
                 </Card>
               </Col>
               <Col span={8} className={styles["row-gap"]}>
                 <Card>
                   <p className={styles["card-title"]}>{licensesUsed}</p>
-                  <p className={styles["card-description"]}>Available Licenses</p>
+                  <p className={styles["card-description"]}>Used Licenses</p>
                 </Card>
               </Col>
             </Row>
@@ -1144,15 +1041,27 @@ const DashboardTab: React.FC = () => {
             </Col>
           </Row>
           <Space direction="vertical" size="small" className={styles.main + ' ' + styles.spaceItem}>
-            <Row style={{ paddingLeft: '20px' }} >
+            <Row >
               <Col span={24}>
                 <Title level={4}>Payment History</Title>
-                <Title level={5}>Your Next Payments</Title>
-                {/* <Button type="primary" onClick={showConfirm}>
-            Update Subscription
-        </Button> */}
+                {/* <Title level={5}>Your Next Payments</Title>
+                <Button type="primary" onClick={showConfirm}>
+                  Update Subscription
+                </Button> */}
               </Col>
             </Row>
+            <Row justify="space-between" align="middle">
+              <Col>
+                <Title level={5}>Your Next Payments</Title>
+              </Col>
+              <Col>
+                <Button type="primary" onClick={updateSubscription}  disabled={loading}>
+                {loading ? ' Updating...' : ' Update Payment Details'}
+                  {/* Update Payment Details */}
+                </Button>
+              </Col>
+            </Row>
+
             <Row className="mt-5">
               <Col span={24}>
                 <Table
@@ -1232,17 +1141,17 @@ const DashboardTab: React.FC = () => {
               // <Button key="submit" type="primary" onClick={removeLicense}>
               //   Remove
               // </Button>,
-              <Button 
-              key="submit" 
-              type="primary" 
-              onClick={removeLicense}
-              disabled={!hasSelectedLicenses || loading}
-            >
-              {loading ? 'Removing...' : 'Remove'}
-            </Button>,
+              <Button
+                key="submit"
+                type="primary"
+                onClick={removeLicense}
+                disabled={!hasSelectedLicenses || loading}
+              >
+                {loading ? 'Removing...' : 'Remove'}
+              </Button>,
             ]}
             width={800} // Adjust modal width
-            style={{overflowY: 'hidden' }}
+            style={{ overflowY: 'hidden' }}
           >
             <Space direction="vertical" size="small" className={styles.main}>
               <Form form={form} layout="vertical">

@@ -13,7 +13,7 @@ function useQuery() {
 }
 interface FormData {
   email: string;
-  companyName: string;
+  company_name: string;
   acceptTerms: boolean;
   plan: any;
 
@@ -22,12 +22,12 @@ interface FormData {
 const SignUp = () => {
   const navigate = useNavigate();
   const path= `${process.env.REACT_APP_BASE_URL || ""}`;
-  const image_path = path + "/images/header_logo.png";
+  const image_path = path + "/images/header_logo.jpg";
 
 
   const query = useQuery();
   const [email, setEmail] = useState<string>('');
-  const [companyName, setCompanyName] = useState<string>('');
+  const [company_name, setcompany_name] = useState<string>('');
   const [acceptTerms, setAcceptTerms] = useState<string>('');
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState<boolean>(false);
@@ -45,8 +45,8 @@ const SignUp = () => {
       setError('Email field is required.');
       return;
     }
-    if (!companyName) {
-      setError('CompanyName field is required.');
+    if (!company_name) {
+      setError('company_name field is required.');
       return;
     }
     const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -58,7 +58,7 @@ const SignUp = () => {
     setLoading(true);
     try {
       // Example API call to backend
-      const response = await axios.post(baseURL+'signup', {email, companyName, plan});
+      const response = await axios.post(baseURL+'signup', {email, company_name, plan});
       console.log('User subscribed to selected plan successfully', response.data);
       let subscribe_id = response.data.subscription_details;
       navigate(path+`/auth/signup-confirmation`);
@@ -85,9 +85,12 @@ const SignUp = () => {
         </Space>
         <form onSubmit={handleSubmit}>
         {error && (
-            <Alert message={error} type='error' closable />
+          <div style={{marginBottom:"10px"}}>
+             <Alert message={error} type='error' closable />
+
+          </div>
           )}
-          <Space direction="vertical" size="small" className={styles.main}>
+          <Space direction="vertical" size="small" style={{marginBottom:"10px"}} className={styles.main}>
             <p className={styles.leading}>Email</p>
             <Input prefix={<IconUser size={18} />} size="large" name="email"
               value={email}
@@ -95,15 +98,15 @@ const SignUp = () => {
                />
           </Space>
 
-          <Space direction="vertical" size="small" className={styles.main}>
+          <Space direction="vertical" size="small" style={{marginBottom:"10px"}} className={styles.main}>
             <p className={styles.leading}>Company Name</p>
-            <Input type="text" size="large" name="companyName" value={companyName}
-              onChange={(e) => setCompanyName(e.target.value)}
+            <Input type="text" size="large" name="company_name" value={company_name}
+              onChange={(e) => setcompany_name(e.target.value)}
                />
 
           </Space>
           <Space direction="vertical" size="small" className={styles.main}>
-            <Checkbox id="terms" required > <label htmlFor="terms">I agree to the <a href="/">Terms of Use</a></label></Checkbox>
+            <Checkbox id="terms" required > <label htmlFor="terms">I agree to the <a  target="_blank"  href="https://help.coexsys.com/coexsys-terms-of-use/">Terms of Use</a></label></Checkbox>
           </Space>
 
           <Flex justify="end">

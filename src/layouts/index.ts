@@ -1,4 +1,5 @@
 import Header from "./Header";
-import Chat from "./Chat";
+// import Navbar from "./Navbar";
+import Comment from "./Comment";
 
-export { Header, Chat };
+export { Header, Comment };

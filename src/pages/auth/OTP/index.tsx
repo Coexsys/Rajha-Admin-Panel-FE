@@ -1,7 +1,7 @@
 import { Space, Input, Flex, Button } from "antd";
 import OTP from "antd/es/input/OTP";
 import styles from "./styles.module.css";
-const image_path = `${process.env.REACT_APP_BASE_URL || ""}`+"/images/header_logo.png";
+const image_path = `${process.env.REACT_APP_BASE_URL || ""}`+"/images/header_logo.jpg";
 
 const OTPUI = () => {
   return (

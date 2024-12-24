@@ -10,7 +10,7 @@ const SignInHelp = () => {
   const location = useLocation(); // Access the state passed from the previous page
   const navigate = useNavigate();
   const path= `${process.env.REACT_APP_BASE_URL || ""}`;
-  const image_path = path + "/images/header_logo.png";
+  const image_path = path + "/images/header_logo.jpg";
 
 
 

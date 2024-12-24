@@ -1,32 +1,45 @@
 import { Flex, Button } from "antd";
 import { IconHelp } from "@tabler/icons-react";
 import { Notification, ProfileButton } from "../../components/header";
+import {TrialUpdate} from "../../components/header";
 import { IconButton } from "../../components/common/index";
+import { GlobalContext } from "../../lib/context";
 import styles from "./styles.module.css";
-import React, { useState, useEffect } from 'react';
-const imageBaseURL = `${process.env.REACT_APP_BACKEND_URL || ""}storage/`;
+import React, { useState, useEffect, useContext } from 'react';
+const imageBaseURL = `${process.env.REACT_APP_IMAGE_URL || ""}`;
+const getFileNameFromPath = (imagePath: string) => {
+  return imagePath ? imagePath.split('/').pop() || "" : "";
+};
 
 
 
 const Header = () => {
+  const { profile } = useContext(GlobalContext);
   const [logo, setLogo] = useState(null);
+  const path = `${process.env.REACT_APP_BASE_URL || ""}`;
+  const image_path = path + "/images/header_logo.jpg";
   useEffect(() => {
     // Retrieve the image from localStorage
-    const storedLogo = localStorage.getItem('company_logo');
-    if (storedLogo) {
+    const storedLogo = profile.company_logo;
+    const UpdatedLogo = localStorage.getItem('company_logo') || '';
+    if (UpdatedLogo) {
+      setLogo(UpdatedLogo);  // Set the image source to the base64 string
+    }else {
       setLogo(storedLogo);  // Set the image source to the base64 string
     }
   }, []);
 
   return (
     <header className={styles.header}>
-      <Flex align="center" justify="space-between">
+      <div className="d-flex justify-between items-center h-15 container">
+    {/* <header className={styles.header}>
+      <Flex align="center" justify="space-between"> */}
         {logo ? (
           <a
-            href={`${process.env.REACT_APP_BASE_URL || ""}/`}
+            href={`${process.env.REACT_APP_BASE_URL || ""}/dashboard`}
             className={styles.logo}
           >
-            <img src={imageBaseURL + logo} alt="COEXSYS"  className={styles.companyLogo} />
+            <img src={imageBaseURL + getFileNameFromPath(logo)} alt="COEXSYS"  className={styles.companyLogo} />
           </a>
 
         ) : (
@@ -34,16 +47,19 @@ const Header = () => {
             href={`${process.env.REACT_APP_BASE_URL || ""}/`}
             className={styles.logo}
           >
-            COEXSYS
+               <img src={image_path} alt="COEXSYS" style={{height:"40px"}} />
           </a>
         )}
         <Button
           type="primary"
           size="small"
-          href={`${process.env.REACT_APP_BASE_URL || ""}/new_project`}
+          href={`${process.env.REACT_APP_PSA_URL || ""}/`}
+          // href="https://ylot.com/psa"
         >
-          My Project
+          Dashboard
         </Button>
+        <TrialUpdate/>
+
 
         <Flex align="center" gap={4}>
           <Button
@@ -53,7 +69,7 @@ const Header = () => {
             Admin Workbench
           </Button>
 
-          <Notification />
+          {/* <Notification /> */}
 
           <IconButton>
             <IconHelp color="#666" size={18} />
@@ -61,9 +77,10 @@ const Header = () => {
 
           <ProfileButton />
         </Flex>
-      </Flex>
+      </div>
     </header>
   );
 };
 
 export default Header;
+

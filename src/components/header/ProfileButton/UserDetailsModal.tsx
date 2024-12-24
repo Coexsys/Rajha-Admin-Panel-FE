@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect,useMemo } from 'react';
 import { Modal, Tabs, Descriptions, Button, Table, Divider, Upload, Image, message } from 'antd';
 import { UploadOutlined } from '@ant-design/icons';
 
@@ -23,9 +23,34 @@ interface CompanyData {
   account_status: string;
   is_close_request: string;
 }
+const useAuth = () => {
+  const [token, setToken] = useState<string | null>(null);
+  const [isLoading, setIsLoading] = useState(true);
+
+  useEffect(() => {
+    const getToken = async () => {
+      try {
+        const storedToken = localStorage.getItem('cxspsa');
+        if (storedToken) {
+          setToken(storedToken);
+        }
+      } catch (error) {
+        console.error('Error getting auth token:', error);
+      } finally {
+        setIsLoading(false);
+      }
+    };
+
+    getToken();
+  }, []);
+
+  return { token, isLoading };
+};
 
 const UserDetailsModal: React.FC<UserDetailsModalProps> = ({ visible, onClose }) => {
+  const { token, isLoading: authLoading } = useAuth();
   const [loading, setLoading] = useState(true);
+  const [btnLoading, setbtnLoading] = useState(false);
   const [closeReq, setCloseReq] = useState(false);
   const [userData, setUserData] = useState<UserData | null>(null);
   const [companyData, setCompanyData] = useState<CompanyData | null>(null);
@@ -33,40 +58,59 @@ const UserDetailsModal: React.FC<UserDetailsModalProps> = ({ visible, onClose })
   const [logo, setLogo] = useState(null);
   const [fileList, setFileList] = useState([]);
   const [previewImage, setPreviewImage] = useState(null);
-  const token = localStorage.getItem('bearerToken') || '';
+  // const token = localStorage.getItem('cxspsa') || '';
   const baseURL = `${process.env.REACT_APP_BACKEND_URL || ""}api/`;
-  const imageBasePath  =`${process.env.REACT_APP_BACKEND_URL || ""}storage/`;
+  const imageBasePath  =`${process.env.REACT_APP_IMAGE_URL || ""}`;
+  
+  const getFileNameFromPath = (imagePath: string) => {
+    return imagePath ? imagePath.split('/').pop() || "" : "";
+  };
+  const api = useMemo(() => {
+    return axios.create({
+      baseURL,
+      headers: token ? {
+        'Authorization': `Bearer ${token}`,
+        'Content-Type': 'application/json',
+      } : {}
+    });
+  }, [token, baseURL]);
+
+  const fetchData = async () => {
+    if (!token) {
+      message.error('Authentication required');
+      return;
+    }
+    setLoading(true);
+    try {
+      const userResponse = await axios.get(baseURL + `user/details`, {
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${token}`,
+        },
+      });
+      setUserData(userResponse.data.personal_info);
+      setCompanyData(userResponse.data.company_info);
+      setSubscriptionData(userResponse.data.subscription_info);
+      if(userResponse.data.company_info.is_close_request == 'Y'){
+        setCloseReq(true)
+      }else {
+        setCloseReq(false)
+      }
+    } catch (error) {
+      console.error('Error fetching data:', error);
+    }
+    setLoading(false);
+  };
 
 
   useEffect(() => {
     if (visible) {
       // Fetch user details and subscription details
-      const fetchData = async () => {
-        setLoading(true);
-        try {
-          const userResponse = await axios.get(baseURL + `user/details`, {
-            headers: {
-              'Content-Type': 'application/json',
-              'Authorization': `Bearer ${token}`,
-            },
-          });
-          setUserData(userResponse.data.personal_info);
-          setCompanyData(userResponse.data.company_info);
-          setSubscriptionData(userResponse.data.subscription_info);
-          if(userResponse.data.company_info.is_close_request == 'Y'){
-            setCloseReq(true)
-          }else {
-            setCloseReq(false)
-          }
-        } catch (error) {
-          console.error('Error fetching data:', error);
-        }
-        setLoading(false);
-      };
-
-      fetchData();
+      if (!authLoading && token) {
+        fetchData();
+      }
     }
-  }, [visible]);
+  }, [token, authLoading, visible]);
     // Handle file upload manually to send to backend
     const handleUpload = async (options:any) => {
       const { file, onSuccess, onError } = options;
@@ -114,6 +158,36 @@ const UserDetailsModal: React.FC<UserDetailsModalProps> = ({ visible, onClose })
       },
       maxCount: 1,
     };
+    const sendCompanyCloseAccountRequest  = async () => {
+      setCloseReq(true)
+      try {
+        setbtnLoading(true);
+        const response = await fetch(baseURL + 'send_company_close_account_request', {
+          method: 'POST',
+          headers: {
+            // 'Content-Type':'multipart/form-data',
+            'Authorization': `Bearer ${token}`,
+          },
+        });
+        const result = await response.json(); // Parse the JSON response
+        if (response.ok && result.success) {
+          // Show success message if the operation was successful
+            message.success(result.message || "Request Send successfully!");
+        } else {
+          // Show error message from the API if available
+          message.error(result.message || "Failed to send Request.");
+        }
+      } catch (error) {
+        // Handle network or unexpected errors
+        message.error("An error occurred while Requesting .");
+        console.error("Error Requesting to close company:", error);
+      } finally {
+        setTimeout(() => {
+          // Simulating response from backend
+          setbtnLoading(false);
+        }, 3000); // Simulate 3 seconds delay
+      }
+    }
   
 
   const subscriptionColumns = [
@@ -136,8 +210,17 @@ const UserDetailsModal: React.FC<UserDetailsModalProps> = ({ visible, onClose })
       title: 'Amount',
       dataIndex: 'amount',
       key: 'amount',
+      render: (amount: string | number | null) => {
+        const numericAmount = Number(amount); // Convert to number
+        return isNaN(numericAmount)
+          ? "-" // Handle non-numeric cases
+          : `$${numericAmount.toFixed(2)}`;
+      },
     },
   ];
+
+  const default_image_path = `${process.env.REACT_APP_BASE_URL || ""}` + "/images/default_face.png";
+  const default_logo_path = `${process.env.REACT_APP_BASE_URL || ""}` + "/images/header_logo.jpg";
 
 
   return (
@@ -164,7 +247,12 @@ const UserDetailsModal: React.FC<UserDetailsModalProps> = ({ visible, onClose })
               <Descriptions bordered column={1} size="small">
                 <Descriptions.Item label="Name">{userData.name}</Descriptions.Item>
                 <Descriptions.Item label="Email">{userData.email}</Descriptions.Item>
-                <Descriptions.Item label="Profile Pic">{userData.image}</Descriptions.Item>
+                <Descriptions.Item label="Profile Pic">
+                <img 
+                  src={userData?.image ? imageBasePath + getFileNameFromPath(userData.image) : default_image_path}
+                  alt="" 
+                  style={{ width: '25%', height: '25%', borderRadius: '8px' }} // Optional styling
+                  /></Descriptions.Item>
                 <Descriptions.Item label="Role">{userData.role}</Descriptions.Item>
                 <Descriptions.Item label="Plan">{userData.user_plan}</Descriptions.Item>
                 <Descriptions.Item label="Creation Date">{userData.creation_date}</Descriptions.Item>
@@ -175,7 +263,7 @@ const UserDetailsModal: React.FC<UserDetailsModalProps> = ({ visible, onClose })
                 <Descriptions.Item label="Name">{companyData.company_name}</Descriptions.Item>
                 <Descriptions.Item label="Logo">
                   <img 
-                  src={imageBasePath +companyData.company_logo} 
+                  src={companyData?.company_logo ? imageBasePath + getFileNameFromPath(companyData.company_logo) : default_logo_path}
                   alt="Description of image" 
                   style={{ width: '25%', height: '25%', borderRadius: '8px' }} // Optional styling
                   />
@@ -232,8 +320,8 @@ const UserDetailsModal: React.FC<UserDetailsModalProps> = ({ visible, onClose })
               Request Sent
               </Button>
             ) : (
-              <Button type="primary" onClick={() => setCloseReq(true)}>
-               Close Company Account
+              <Button type="primary" onClick={sendCompanyCloseAccountRequest} disabled={btnLoading}>
+                {btnLoading ? ' Requesting...' : '  Close Company Account'}
               </Button>
             )}
           </div>

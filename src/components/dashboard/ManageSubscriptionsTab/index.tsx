@@ -1,8 +1,10 @@
-import { Flex, Space, Button, Tooltip, Spin, Dropdown } from "antd";
+import { Flex, Space, Button, Tooltip, Spin, Dropdown, message } from "antd";
 
 import { Row, Col, Typography } from 'antd';
 const { Title } = Typography;
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useEffect, useState, useRef, useMemo } from 'react';
+import axios from 'axios';
+
 import {
   GridComponent,
   ColumnsDirective,
@@ -40,14 +42,36 @@ interface UserData {
 }
 
 import styles from "./styles.module.css";
-const token = localStorage.getItem('bearerToken') || '';
+// const token = localStorage.getItem('cxspsa') || '';
+const useAuth = () => {
+  const [token, setToken] = useState<string | null>(null);
+  const [isLoading, setIsLoading] = useState(true);
+
+  useEffect(() => {
+    const getToken = async () => {
+      try {
+        const storedToken = localStorage.getItem('cxspsa');
+        if (storedToken) {
+          setToken(storedToken);
+        }
+      } catch (error) {
+        console.error('Error getting auth token:', error);
+      } finally {
+        setIsLoading(false);
+      }
+    };
+
+    getToken();
+  }, []);
+
+  return { token, isLoading };
+};
 
 const ManageSubscriptionsTab = () => {
   registerLicense('Ngo9BigBOggjHTQxAR8/V1NCaF1cVGhIfEx1RHxQdld5ZFRHallYTnNWUj0eQnxTdEFjUX5XcHVVQ2NfUUR2Vg==');
   const baseURL = `${process.env.REACT_APP_BACKEND_URL || ""}api/`;
-  const imageBaseURL = `${process.env.REACT_APP_BACKEND_URL || ""}storage/`;
-
-
+  const imageBaseURL = `${process.env.REACT_APP_IMAGE_URL || ""}`;
+  const { token, isLoading: authLoading } = useAuth();
   const [data, setData] = useState([]);
   const hasFetchedData = useRef(false); // useRef persists across re-renders
   const [selectedUserId, setSelectedUserId] = useState<number | null>(null);
@@ -58,6 +82,16 @@ const ManageSubscriptionsTab = () => {
   const [editMode, setEditMode] = useState(false);
   const gridRef = useRef<GridComponent | null>(null);
   const toolbarOptions = ['Add', 'Edit', 'ExcelExport', 'PdfExport', 'Search'];
+   // Create an axios instance with authentication
+   const api = useMemo(() => {
+    return axios.create({
+      baseURL,
+      headers: token ? {
+        'Authorization': `Bearer ${token}`,
+        'Content-Type': 'application/json',
+      } : {}
+    });
+  }, [token, baseURL]);
 
   let grid: GridComponent | null;
   const editOptions: EditSettingsModel = { allowEditing: true, allowAdding: true, mode: 'Dialog' };
@@ -104,6 +138,10 @@ const ManageSubscriptionsTab = () => {
   const handleDialogClose = () => setShowDialog(false);
 
   const fetchData = async () => {
+    if (!token) {
+      message.error('Authentication required');
+      return;
+    }
     try {
       setLoading(true);
       const response = await fetch(baseURL + 'manage_users', {
@@ -126,25 +164,47 @@ const ManageSubscriptionsTab = () => {
   };
 
   useEffect(() => {
+    if (!authLoading && token) {
     if (!hasFetchedData.current) {
       fetchData();
     }
     hasFetchedData.current = true;
 
-  }, []);
+  }
+}, [token, authLoading]);
 
-  function pictureTemplate(props: any): any {
-    // Prepend "localhost" to the image path
-    const fullImagePath = imageBaseURL + props.image_name;
+  // function pictureTemplate(props: any): any {
+  //   // Prepend "localhost" to the image path
+  //   const fullImagePath = imageBaseURL + props.image_name;
 
-    return <img src={(props.image_name != "") ? fullImagePath : '../../../../../images/default_face.png'} alt="User Thumbnail" style={{ height: '50px', width: '50px' }} />;
+  //   return <img src={(props.image_name != "") ? fullImagePath : '../../../../../images/default_face.png'} alt="User Thumbnail" style={{ height: '50px', width: '50px' }} />;
+  // };
+  const getFileNameFromPath = (imagePath: string) => {
+    return imagePath ? imagePath.split('/').pop() || "" : "";
   };
+  const image_path = `${process.env.REACT_APP_BASE_URL || ""}` + "/images/default_face.png";
+  function pictureTemplate(props: any): any {
+    // Check if the image is valid
+    const isValidImage = props.image_name && props.image_name.trim() !== "";
+
+    // Define the full path to the image or fallback to the default image
+    const fullImagePath = isValidImage ? imageBaseURL + getFileNameFromPath(props.image_name) :  image_path;
+
+    return (
+        <img
+            src={fullImagePath}
+            alt="User Thumbnail"
+            style={{ height: '25px', width: '25px', objectFit: 'cover' }}
+        />
+    );
+}
+
   const handleViewDetails = (userId: number) => {
     setSelectedUserId(userId);
     setModalVisible(true);
   };
   function toggleTemplate(props: any): any {
-    return <div style={{ display: 'content' }} ><Button onClick={() => handleViewDetails(props.id)}><SolutionOutlined style={{ fontSize: '20px', marginLeft: '10px', color: '#1677ff' }} /></Button></div>;
+    return <div style={{ display: 'content' }} ><Button onClick={() => handleViewDetails(props.id)}><SolutionOutlined style={{ fontSize: '16px', marginLeft: '10px', color: '#1677ff' }} /></Button></div>;
   };
 
   function commandTemplate(props: any): any {
@@ -198,7 +258,6 @@ const ManageSubscriptionsTab = () => {
       //   ...args.data,
       //   profilePic: uploadedFile // Adding the file content as a new key-value pair
       // };
-      console.log(args.data);
       const formDataToSend = new FormData();
       // Append only if `profilePic` data exists in `args.data`
       if (args.data.profilePic?.fileList?.[0]?.originFileObj) {
@@ -223,14 +282,7 @@ const ManageSubscriptionsTab = () => {
 
         if (response.ok) {
           const newData = await fetchData();  // Re-fetch all data after update
-          // setData(newData);  // Update the grid with the latest data
-          // const savedData = await response.json();
-
-          // Use a timeout to avoid clashes with the dialog closing
-          // setTimeout(() => {
-          //   setData(savedData);
-          //   // setData((prevData) => [...prevData, savedData]);
-          // }, 100);
+      
         } else {
           console.error('Failed to save the data.');
         }
@@ -298,7 +350,7 @@ const ManageSubscriptionsTab = () => {
       <Spin spinning={loading} tip="Loading...">
         <Space direction="vertical" size="large" className={styles.main}>
           <Space direction="vertical" size="small" className={styles.main + ' ' + styles.spaceItem}>
-            <Title level={4}>Manage Users </Title>
+            <Title level={4}>Manage Subscriptions </Title>
             <GridComponent
               dataSource={data}
               toolbar={toolbarOptions}
@@ -313,17 +365,17 @@ const ManageSubscriptionsTab = () => {
               actionComplete={actionComplete}
             >
               <ColumnsDirective>
-                <ColumnDirective field="image_name" headerText='Picture' width='50' template={pictureTemplate} textAlign='Center' />
-                <ColumnDirective field='id' headerText='Order ID' width='50' type="number" textAlign="Right" isPrimaryKey={true} visible={false} />
-                <ColumnDirective field='email' headerText='User Name' width='150' type="string" validationRules={{ required: true, email: true }} />
+                <ColumnDirective field="image_name" headerText='Profile' width='70' template={pictureTemplate} textAlign='Center' />
+                <ColumnDirective field='id' headerText='Order ID' width='1' type="number" textAlign="Right" isPrimaryKey={true} visible={false} />
+                <ColumnDirective field='email' headerText='Email' width='120' type="string" validationRules={{ required: true, email: true }} />
                 <ColumnDirective field='License Assigned' headerText='License Assigned' width='100' type="boolean" template={toggleTemplate} />
                 <ColumnDirective field='full_name' headerText='Full Name' width='100' type="string" editType="stringedit" validationRules={{ required: true }} />
                 <ColumnDirective field='creation_date' headerText='Date Signed up' type='date' editType="datepickeredit" format='yMd' width='100' validationRules={{ required: true }} />
-                <ColumnDirective field="user_type" headerText="User Type" width='100' editType="dropdownedit" validationRules={{ required: true }} />
+                <ColumnDirective field="user_type" headerText="User Type" width='70' editType="dropdownedit" validationRules={{ required: true }} />
                 <ColumnDirective field="last_update_date" headerText="Last Login Date" type='date' editType="datepickeredit" format='yMd' width='100' validationRules={{ required: true }} />
-                <ColumnDirective field="PasswordReset" headerText="Password Reset" width='100' template={ResetTemplate} allowEditing={false} />
+                <ColumnDirective field="PasswordReset" headerText="Reset" width='70' template={ResetTemplate} allowEditing={false} />
                 <ColumnDirective field="user_role" headerText="Admin Role" width='100' allowEditing={false} />
-                <ColumnDirective headerText='Who' width='100' allowEditing={false} template={commandTemplate} />
+                <ColumnDirective headerText='Who' width='50' allowEditing={false} template={commandTemplate} />
               </ColumnsDirective>
               <Inject services={[Edit, Page, Toolbar, CommandColumn, ExcelExport, PdfExport, Search]} />
             </GridComponent>

@@ -1,146 +1,243 @@
-// src/pages/auth/SignIn/index.tsx
-import { Space, Input, Flex, Alert } from "antd";
-import { IconUser, IconEye, IconEyeClosed, IconLock } from "@tabler/icons-react";
-import styles from "./styles.module.css";
-import React, { useState } from 'react';
-import axios from 'axios';
+import { useContext, useState } from "react";
+import { Link } from "react-router-dom";
+import { Card, Button, Input} from "../../../components/common";
+import { Checkbox } from 'antd';
+import { GlobalContext } from "../../../lib/context";
+import { IconMail, IconLock, IconShieldLock } from "@tabler/icons-react";
+import request from "../../../utils/request";
 import { useNavigate } from 'react-router-dom';
-import { useAuth } from '../AuthContext.js';
+import styles from "./styles.module.css";
+import { TrialUpdate } from "../../../components/header";
 
-
+type FieldType = {
+  email: string;
+  password: string;
+  other: string;
+  otp?: string;
+};
 
 const SignIn = () => {
-  const [email, setEmail] = useState<string>('');
-  const [password, setPassword] = useState<string>('');
-  const [error, setError] = useState<string | null>(null);
-  const [loading, setLoading] = useState<boolean>(false);
-  const [passwordVisible, setPasswordVisible] = useState(false);
-  const togglePasswordVisibility = () => {
-    setPasswordVisible(!passwordVisible);
-  };
-  const baseURL = `${process.env.REACT_APP_BACKEND_URL || ""}api/`;
-
-  const { login } = useAuth();
-
-  // useNavigate hook from React Router for redirection
+  const { setAuth, setCurrentProject, setProjects, setProfile, setOwners, profile } =
+    useContext(GlobalContext);
   const navigate = useNavigate();
-  const path= `${process.env.REACT_APP_BASE_URL || ""}`;
-  const image_path = path + "/images/header_logo.png";
-  const backgroundUrl = path + "/images/login-bg.svg"
+  const [error, setError] = useState<FieldType>({
+    email: "",
+    password: "",
+    otp: "",
+    other: "",
+  });
+  const [loading, setLoading] = useState<boolean>(false);
+  const [resetLoading, setResetLoading] = useState<boolean>(false);
+  const [rememberMe, setRememberMe] = useState<boolean>(false); // Manage "Keep me signed in" state
+  const [showOTP, setShowOTP] = useState(false);
+  const [credentials, setCredentials] = useState({ email: "", password: "" });
+  const [otp, setOtp] = useState("");
+  const path = `${process.env.REACT_APP_BASE_URL || ""}`;
+  const image_path = path + "/images/header_logo.jpg";
 
-  const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
+
+  const handleLogin = async (e: any) => {
     e.preventDefault();
 
-    // Simple validation
-    if (!email || !password) {
-      setError('Both email and password are required');
-      return;
-    }
+    const payload = {
+      email: e.target.elements.email.value || "",
+      password: e.target.elements.password.value || "",
+      rememberMe, // Include rememberMe in the payload if needed
 
-    setError(null);
-    setLoading(true);
+    };
 
     try {
-      // Send the login details to the backend
-      const response = await axios.post(baseURL+`login`, {
-        email,
-        password,
-      });
-
-      // Assuming the response contains a token or user information
-      console.log('Login successful:', response.data);
-
-      // Optionally, handle the token (e.g., save it to localStorage)
-
-      localStorage.setItem('bearerToken', response.data.token);
-      // localStorage.setItem('user', JSON.stringify(response.data.user));
-      localStorage.setItem('company_logo', response.data.company_logo);
-      login((response.data.token));
-
-
-      // login(); // Call login from context
-      navigate(path+'/dashboard'); // Redirect to dashboard
-    } catch (error) {
-      // Handle error response from backend (e.g., wrong credentials)
-      if (axios.isAxiosError(error) && error.response) {
-        console.log(error.response.data.error)
-        setError(error.response.data.error || 'Login failed');
+      setLoading(true);
+      const result: any = await request.post("auth/login", payload);
+      setError({ email: "", password: "", other: "" });
+      setCredentials(payload);
+      setShowOTP(true);
+      // request.setToken(result.token);
+      // setAuth(true);
+      // setProfile(result.user);
+      // setCurrentProject(result.projects[0]);
+      // setProjects(result.projects);
+      // setOwners(result.owners);
+      // if (result.user.trial_remaining_days == 0) {
+      //   <TrialUpdate/>
+      // }
+    } catch (error: any) {
+      if (error.target && error.target.trim() !== "") {
+        setError({
+          email: "",
+          password: "",
+          other: "",
+          [error.target]: error.message,
+        });
       } else {
-        setError('An error occurred during login');
+        setError({
+          email: "",
+          password: "",
+          other: error.message,
+        });
       }
     } finally {
       setLoading(false);
     }
   };
-  const handlePasswordChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    setPassword(e.target.value);  // Update state when user types
+  const handleOTPVerify = async (e:any) => {
+    e.preventDefault();
+    
+    const payload = {
+      ...credentials,
+      otp,
+    };
+
+    try {
+      setLoading(true);
+      const result: any  = await request.post("auth/login/verify-otp", payload);
+      setError({ email: "", password: "", otp: "", other: "" });
+      request.setToken(result.token);
+      setAuth(true);
+      setProfile(result.user);
+      setCurrentProject(result.projects[0]);
+      setProjects(result.projects);
+      setOwners(result.owners);
+      if (result.user.trial_remaining_days === 0) {
+        <TrialUpdate/>
+      }
+    } catch (error) {
+      if (error.target && error.target.trim() !== "") {
+        setError({
+          ...error,
+          [error.target]: error.message,
+        });
+      } else {
+        setError({
+          ...error,
+          other: error.message,
+        });
+      }
+    } finally {
+      setLoading(false);
+    }
+  };
+  const resendOTP = async () => {
+    try {
+      setResetLoading(true);
+      await request.post("auth/login/resend-otp", credentials);
+    } catch (error) {
+      setError({
+        ...error,
+        other: "Failed to resend OTP. Please try again.",
+      });
+    } finally{
+      setResetLoading(false);
+    }
   };
 
 
   return (
-    <div className={styles.authContainer}>
-      <div className={styles.signinColumn}>
-        <Space direction="vertical" size="large" className={styles.side}>
+    <div className="d-flex flex-column justify-center items-center h-screen">
+      {/* <img src={image_path} alt="logo" className={styles.logo} /> */}
+      <Card width={400} className={styles.loginContainer}>
+      <div className={styles.logoContainer}>
+        <img
+          src={image_path}
+          alt=""
+          className={styles.logo}
+          style={{ textAlign: "center" }}
+        />
+        </div>
+        <p className="mb-6 text-center title">
+          {showOTP ? "Enter OTP" : "Login to your account"}
+        </p>
+          
+        {!showOTP ? (
+        <form onSubmit={handleLogin}>
+          <p className="mb-2">Email</p>
+          <Input
+            type="text"
+            name="email"
+            mb={16}
+            prefix={<IconMail size={18} color="#666" />}
+            error={error["email"]}
+            block
+          />
+          <p className="mb-2">Password</p>
+          <Input
+            type="password"
+            name="password"
+            mb={24}
+            prefix={<IconLock size={18} color="#666" />}
+            error={error["password"]}
+            block
+          />
+           {/* Add "Keep me signed in" checkbox */}
+           <Checkbox
+            checked={rememberMe}
+            onChange={(e:any) => setRememberMe(e.target.checked)}
+            className="mb-16"
+          >
+            Keep me signed in
+          </Checkbox>
 
-          {/* {error && <p className={styles.errormessage}> {error}</p>} */}
-          <form onSubmit={handleSubmit}>
-            <Space direction="vertical" size="small" className={styles.main}>
-              <img src={image_path} alt="logo" className={styles.logo} />
-              {/* Danger div for showing errors */}
-              {error && (
-                <Alert message={error} type='error' closable />
+          {error["other"] && (
+            <div className="bg-danger mb-6 px-4 py-3 text-white">
+              {error["other"]}
+            </div>
+          )}
+
+          <Button type="submit" disabled={loading} block>
+            {loading ? 'Signing in...' : 'Sign in'}
+          </Button>
+        </form>
+           ) : (
+            <form onSubmit={handleOTPVerify}>
+              <p className="mb-2">Enter OTP sent to your email</p>
+              <Input
+                type="text"
+                value={otp}
+                onChange={(e:any) => {setOtp(e.target.value)}}
+                mb={16}
+                prefix={<IconShieldLock size={18} color="#666" />}
+                error={error["otp"]}
+                block
+              />
+              
+              {error["other"] && (
+                <div className="bg-danger mb-6 px-4 py-3 text-white">
+                  {error["other"]}
+                </div>
               )}
-
-              <p className={styles.leading}>UserName</p>
-              <Input prefix={<IconUser size={18} />} size="large"
-                id="email"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                required />
-            </Space>
-
-            <Space direction="vertical" size="small" className={styles.main}>
-              <p className={styles.leading}>Password</p>
-              <Input type={passwordVisible ? 'text' : 'password'} id="password" value={password} prefix={<IconLock size={18} />} size="large"
-                onChange={handlePasswordChange}
-                suffix={
-                  passwordVisible ? (
-                    <IconEyeClosed size={18} onClick={togglePasswordVisibility} style={{ cursor: "pointer" }} />
-                  ) : (
-                    <IconEye size={18} onClick={togglePasswordVisibility} style={{ cursor: "pointer" }} />
-                  )
-                }
-                required />
-            </Space>
-
-            <Flex justify="end">
-              <button className={styles.submitbutton} type="submit" disabled={loading}>
-                {loading ? 'Logging in...' : 'Login'}
-              </button>
-              {/* <Button>SignIn</Button> */}
-            </Flex>
-          </form>
-
-          <Flex justify="center" gap={8} className={styles.footer}>
-            <a href={`${process.env.REACT_APP_BASE_URL || ""}/auth/reset-password`}>Password Help</a>
-          </Flex>
-        </Space>
-      </div>
-      <div className={styles.signupColumn} style={{ backgroundImage: `url(${backgroundUrl})` }}>
-        <Space direction="vertical" size="large" className={styles.signUpSide}>
-          <Flex justify="center" gap={8} className={styles.footer}>
-            <p className={styles.leading}>Don't have an account?</p>
-            <a href={`${process.env.REACT_APP_BASE_URL || ""}/auth/plans`}>
-              Create an Account
-            </a>
-          </Flex>
-
-        </Space>
-      </div>
+  
+              {/* <Button type="submit" loading={loading} block className="mb-4">
+                Verify OTP
+              </Button> */}
+              <Button type="submit" disabled={loading} className="mb-4" block>
+            {loading ? 'Verifying OTP...' : ' Verify OTP'}
+          </Button>
+              
+              {/* <Button 
+                type="button" 
+                onClick={resendOTP} 
+                block
+              >
+                Resend OTP
+              </Button> */}
+              <Button type="button"  onClick={resendOTP} disabled={resetLoading} block>
+            {resetLoading ? 'Resending OTP...' : ' Resend OTP'}
+          </Button>
+              
+            </form>
+          )}
+      </Card>
+      <Link to={`${path}/auth/reset-password`} className="mb-2 text-center text-primary">
+        Password Help
+      </Link>
+      <p className="text-secondary">
+        Don't have account?{" "}
+        <Link to={`${path}/auth/plans`} className="text-primary">
+          Create an Account
+        </Link>
+      </p>
     </div>
-
   );
 };
 
 export default SignIn;
-

@@ -12,7 +12,10 @@ interface CustomDialogProps {
 
 const CustomDialog: React.FC<CustomDialogProps> = ({ isOpen, data, onClose, onSubmit, editMode }) => {
   const [form] = Form.useForm();
-  const imageBaseURL = `${process.env.REACT_APP_BACKEND_URL || ""}storage/`;
+  const imageBaseURL = `${process.env.REACT_APP_IMAGE_URL || ""}`;
+  const getFileNameFromPath = (imagePath: string) => {
+    return imagePath ? imagePath.split('/').pop() || "" : "";
+  };
   const [showUpload, setShowUpload] = useState(!editMode || !data?.image_name); // Show upload if no image exists
 
   // On form submit
@@ -56,7 +59,7 @@ const CustomDialog: React.FC<CustomDialogProps> = ({ isOpen, data, onClose, onSu
         {editMode && data?.image_name && !showUpload && (
           <Form.Item label="Current Profile Picture">
             <Image
-              src={imageBaseURL + data.image_name}
+              src={imageBaseURL + getFileNameFromPath(data.image_name)}
               alt="Current Profile Picture"
               width={100}
               height={100}
@@ -95,7 +98,10 @@ const CustomDialog: React.FC<CustomDialogProps> = ({ isOpen, data, onClose, onSu
           label="Email"
           rules={[{ required: true, type: 'email', message: 'Please enter a valid email' }]}
         >
-          <Input placeholder="Enter email" />
+          <Input placeholder="Enter email"
+            disabled={editMode} // Make email readonly in edit mode
+            className={editMode ? 'ant-input-disabled' : ''} // Optional: Add disabled styling
+          />
         </Form.Item>
       </Form>
     </Modal>

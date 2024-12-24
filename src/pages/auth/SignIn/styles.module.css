@@ -1,13 +1,14 @@
 .side {
-  flex: 0 0 360px;
-  /* box-shadow: 0px -1px 7px #eee; */
+  flex: 0 0 450px;
+  padding: 20px;  /* box-shadow: 0px -1px 7px #eee; */
   background-color: #fff;
   padding: 200px 24px 24px;
 }
 
 .signUpSide {
-  flex: 0 0 360px;
-  /* box-shadow: 0px -1px 7px #eee; */
+  flex: 0 0 450px;
+  padding: 20px;
+    /* box-shadow: 0px -1px 7px #eee; */
   padding: 200px 24px 24px;
 }
 
@@ -25,9 +26,21 @@
 }
 
 .logo {
-  height: 32px;
+  width: 55%;
+  margin-bottom: 20px;
 }
-
+.logoContainer {
+  display: flex;
+    justify-content: flex-end;
+    align-items: center;
+}
+.loginContainer{
+  padding-bottom: 30px;
+  padding-left: 30px;
+  padding-right: 15px;
+  padding-top: 5px;
+  margin-bottom: 5px;
+}
 .footer {
   color: #999;
 }
