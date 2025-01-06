@@ -86,6 +86,9 @@ const Zoho: React.FC = () => {
 
         const pricingTableComponentOptions = {
             id: 'zf-widget-root-id',
+            //live product_id
+            // product_id: '2-c0c64d31e86fb964f2236a074fc878eb9af6c3ea2057fb5330977b62e46b6ee09fe81ccbc961dfa3b737c2b253195bdfffb308d9e071fa94a262b6d698c356cf',
+           // ylot test server product id
             product_id: '2-0350adbb0ff585fef3b7add3f8a199eddde9d5bb80218974d3d8d34806d97caae5c4a916a477b97358bcad6fd428a6fd9c3091c7b9ab014f5eb36ff696767231', // Replace with actual product_id
             template: 'modern',
             most_popular_plan: '',

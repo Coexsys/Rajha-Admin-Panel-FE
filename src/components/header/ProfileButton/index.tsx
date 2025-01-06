@@ -169,6 +169,7 @@ const ProfileButton = () => {
     request.clearToken();
     setAuth(false);
     setProfile({});
+    localStorage.removeItem("company_logo");
   };
 
   const content = (
