@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Modal, Form, Input, Upload, Button, Image } from 'antd';
+import { Modal, Form, Input, Upload, Button, Image, Select  } from 'antd';
 import { UploadOutlined, DeleteOutlined } from '@ant-design/icons';
 
 interface CustomDialogProps {
@@ -77,7 +77,7 @@ const CustomDialog: React.FC<CustomDialogProps> = ({ isOpen, data, onClose, onSu
             name="profilePic"
             label="Profile Picture"
             valuePropName="file"
-            rules={[{ required: true, message: 'Please upload a profile picture' }]}
+            // rules={[{ required: true, message: 'Please upload a profile picture' }]}
           >
             <Upload listType="picture" maxCount={1} beforeUpload={() => false}>
               <Button icon={<UploadOutlined />}>Upload Profile Picture</Button>
@@ -103,6 +103,17 @@ const CustomDialog: React.FC<CustomDialogProps> = ({ isOpen, data, onClose, onSu
             className={editMode ? 'ant-input-disabled' : ''} // Optional: Add disabled styling
           />
         </Form.Item>
+        <Form.Item
+          name="user_role"
+          label="User Role"
+          rules={[{ required: true, message: 'Please select admin type' }]}
+        >
+          <Select placeholder="Select admin type">
+            <Select.Option value="admin">Admin</Select.Option>
+            <Select.Option value="user">User</Select.Option>
+          </Select>
+        </Form.Item>
+
       </Form>
     </Modal>
   );

@@ -151,15 +151,28 @@ const DashboardTab: React.FC = () => {
       });
       const result = await response.json(); // Assuming the API returns JSON data
       const licenseData = result;
-      if (licenseData.plan_data.years) {
-        setYearlyLicensePlans(licenseData.plan_data.years)
+      if (licenseData.plan_data?.years) {
+        setYearlyLicensePlans(licenseData.plan_data.years);
       }
+      
+      if (licenseData.plan_data?.months) {
+        setMonthlyLicensePlans(licenseData.plan_data.months);
+      }
+      
+      const combinedArray = [
+        ...(licenseData.plan_data?.months || []),
+        ...(licenseData.plan_data?.years || []),
+      ];
+      
+      // if (licenseData.plan_data.years) {
+      //   setYearlyLicensePlans(licenseData.plan_data.years)
+      // }
 
-      // Add the monthly plan if it exists
-      if (licenseData.plan_data.months) {
-        setMonthlyLicensePlans(licenseData.plan_data.months)
-      }
-      const combinedArray = [...licenseData.plan_data.months, ...licenseData.plan_data.years];
+      // // Add the monthly plan if it exists
+      // if (licenseData.plan_data.months) {
+      //   setMonthlyLicensePlans(licenseData.plan_data.months)
+      // }
+      // const combinedArray = [...licenseData.plan_data.months, ...licenseData.plan_data.years];
 
       setLicensedPlan(combinedArray);
       setLicenses(licenseData);
@@ -301,6 +314,9 @@ const DashboardTab: React.FC = () => {
     }
   }, [token, authLoading, hostedId]);
   // }, [loading]);
+  useEffect(() => {
+    console.log(totalLicenses, licensesAvailable, licensesUsed);
+  }, [totalLicenses, licensesAvailable, licensesUsed])
   useEffect(() => {
     console.log(licensedPlan);
   }, [licensedPlan])
@@ -689,6 +705,7 @@ const DashboardTab: React.FC = () => {
           columns={columns}
           dataSource={monthlyPlans}
           pagination={false}
+          rowKey="plan_code" // Add unique row key
           summary={() => (
             <Table.Summary.Row>
               <Table.Summary.Cell index={0} colSpan={3}>
@@ -710,6 +727,7 @@ const DashboardTab: React.FC = () => {
           columns={columns}
           dataSource={yearlyPlans}
           pagination={false}
+          rowKey="plan_code" // Add unique row key
           summary={() => (
             <Table.Summary.Row>
               <Table.Summary.Cell index={0} colSpan={3}>
@@ -732,8 +750,10 @@ const DashboardTab: React.FC = () => {
       children: (<List
         itemLayout="horizontal"
         dataSource={monthlyLicensePlans}
+        rowKey="subscription_id" // Add unique row key
         renderItem={(plan) => (
           <List.Item
+          key={plan.subscription_id} // Add unique key
             onClick={() => plan.subscription_id && handleListClick(plan.subscription_id)}
             style={{ cursor: plan.subscription_id ? 'pointer' : 'default' }}
           >
@@ -767,8 +787,10 @@ const DashboardTab: React.FC = () => {
       children: (<List
         itemLayout="horizontal"
         dataSource={yearlyLicensePlans}
+        rowKey="subscription_id" // Add unique row key
         renderItem={(plan) => (
           <List.Item
+          key={plan.subscription_id} // Add unique key
             onClick={() => plan.subscription_id && handleListClick(plan.subscription_id)}
             style={{ cursor: plan.subscription_id ? 'pointer' : 'default' }}
           >
@@ -1005,7 +1027,9 @@ const DashboardTab: React.FC = () => {
             </Row>
           </Space>
           <Space direction="vertical" size="small" className={styles.main + ' ' + styles.spaceItem}>
+          {profile.is_trial === false ? (
             <Tabs defaultActiveKey="1" items={items} onChange={onChange} />
+          ):( <Title level={5}>You are in a trial period, click the Upgrade button to purchase a license</Title>)}
           </Space>
           <Row style={{ paddingLeft: '20px' }} className={styles.main + ' ' + styles.spaceItem}>
             <Col span={24}>
@@ -1120,7 +1144,7 @@ const DashboardTab: React.FC = () => {
                   valuePropName="checked" // Indicates that this is a checkbox
                   rules={[{ required: true, message: 'You must accept the terms and conditions!' }]}
                 >
-                  <Checkbox id="terms" required > <label htmlFor="terms">I agree to the <a href="/">Terms of Use</a></label></Checkbox>
+                  <Checkbox id="terms" required > <label htmlFor="terms">I agree to the <a target="_blank" href="https://help.coexsys.com/coexsys-terms-of-use/">Terms of Use</a></label></Checkbox>
                 </Form.Item>
 
               </Form>
@@ -1165,7 +1189,7 @@ const DashboardTab: React.FC = () => {
                   valuePropName="checked" // Indicates that this is a checkbox
                   rules={[{ required: true, message: 'You must accept the terms and conditions!' }]}
                 >
-                  <Checkbox id="terms" required > <label htmlFor="terms">I agree to the <a href="/">Terms of Use</a></label></Checkbox>
+                  <Checkbox id="terms" required > <label htmlFor="terms">I agree to the <a target="_blank" href="https://help.coexsys.com/coexsys-terms-of-use/">Terms of Use</a></label></Checkbox>
                 </Form.Item>
                 {/* <Flex justify="end">
                 <button onClick={removeLicense} className={styles.submitbutton} disabled={loading}>{loading ? 'Processing...' : 'Process Subscription'}</button>

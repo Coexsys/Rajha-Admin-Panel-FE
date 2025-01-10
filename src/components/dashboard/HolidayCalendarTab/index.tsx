@@ -381,7 +381,7 @@ const HolidayCalendarTab: React.FC = () => {
           // toolbarClick={openAddDialog}
           >
             <ColumnsDirective>
-              <ColumnDirective field="holiday_id" headerText="ID" width="100" textAlign="Right" isPrimaryKey={true} />
+              <ColumnDirective field="holiday_id" headerText="ID" width="100" textAlign="Right" isPrimaryKey={true}  visible={false} />
               <ColumnDirective field="holiday_name" headerText="Holiday Name" width="200" />
               <ColumnDirective field="holiday_date" headerText="Date" width="200" format="yMd" />
               <ColumnDirective

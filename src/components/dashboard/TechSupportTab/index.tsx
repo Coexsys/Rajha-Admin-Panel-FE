@@ -1,4 +1,4 @@
-import { Space, Collapse, Flex, Table, Tag, Button } from "antd";
+import { Space, Collapse, Flex, Table, Tag, Button, Spin } from "antd";
 import type { TableProps } from "antd";
 import { Row, Col, Typography } from 'antd';
 const { Title } = Typography;
@@ -64,6 +64,7 @@ const TechSupportTab = () => {
 
   const fetchData = async () => {
     try {
+      setLoading(true);
       const response = await fetch(baseURL+'support', {
         method: 'GET',
         headers: {
@@ -75,6 +76,11 @@ const TechSupportTab = () => {
       setEnquiries(result); // Update state with the fetched data
     } catch (error) {
       console.error('Error fetching data:', error);
+    } finally {
+      setTimeout(() => {
+        // Simulating response from backend
+        setLoading(false);
+      }, 3000); // Simulate 3 seconds delay
     }
   };
 
@@ -177,86 +183,88 @@ const TechSupportTab = () => {
 
   return (
     <div  className={styles.container}>
-       <Space direction="vertical" size="large" className={styles.main}>
-        {/* <div className={styles.supportForm}> */}
-        <Space direction="vertical" size="small" className={styles.main + ' ' + styles.spaceItem}>
-          <p>
-            <b>IMPORTANT! </b>Please allow us 24 hours turn around time to respond to your message!
-          </p>
-          <form onSubmit={handleSubmit} style={formStyle}>
-            <div style={fieldStyle}>
-              <label htmlFor="subject">Subject:</label>
-              <input
-                type="text"
-                id="subject"
-                name="subject"
-                value={formData.subject}
-                onChange={handleChange}
-                style={inputStyle}
-                required
-              />
-            </div>
-            <div style={fieldStyle}>
-              <label htmlFor="message">Message:</label>
-              <textarea
-                id="message"
-                name="message"
-                value={formData.message}
-                onChange={handleChange}
-                style={textareaStyle}
-                rows={5}
-                required
-              />
-            </div>
-            <button className={styles.submitbutton} type="submit" disabled={loading}>
-                {loading ? 'Submiting ...' : 'Submit'}
-              </button>
-          </form>
-        </Space>
-        <Space direction="vertical" size="small" className={styles.main + ' ' + styles.spaceItem}>
-          <Title level={4}>Service Requests </Title>
-          <GridComponent
-            dataSource={enquiries}  // Data source for the grid
-            // rowSelected={handleRowClick} // Event for row selection
-            toolbar={toolbarOptions}  // Include search in the toolbar
-            // editSettings={editSettings}
-            // allowPaging={true} pageSettings={{ pageSize: 20 }}
-            allowExcelExport={true} allowPdfExport={true} toolbarClick={toolbarClick}
-            // allowFiltering={true} // Enable filtering
-            // filterSettings={{ type: 'FilterBar', mode: 'Immediate', immediateModeDelay: 100 }} // Set filter bar for each column
-            height={300}
-            ref={g => grid = g}>
-            <ColumnsDirective>
-              <ColumnDirective field='message_id' headerText='ID' width='50' textAlign='Right' isPrimaryKey={true}
-                template={(props: any) => (
-                  <a onClick={() => handleRowClick(props)}>{props.message_id}</a>
-                )} />
-              <ColumnDirective field='subject' headerText='Subject' width='200' textAlign='Left' />
-              <ColumnDirective field='message' headerText='Message' width='500' textAlign='Left' />
-              <ColumnDirective field='ticket_status' headerText='Priority' width='150' textAlign='Left' />
-              <ColumnDirective headerText='Action' width='100' allowEditing={false} template={commandTemplate} />
-            </ColumnsDirective>
-            <Inject services={[Toolbar, ExcelExport, PdfExport]} />
-          </GridComponent>
-
-          {/* Dialog for showing record details */}
-          <DialogComponent
-            visible={dialogVisible}
-            header="Support Details"
-            width='550px'
-            showCloseIcon={true}
-            close={() => setDialogVisible(false)} // Close the dialog
-          >
-            {selectedRecord && (
-              <div className={styles.ModalClass}>
-                <p><strong>ID:</strong> {selectedRecord.message_id}</p>
-                <p><strong>Subject:</strong> {selectedRecord.subject}</p>
-                <p><strong>Message:</strong> {selectedRecord.message}</p>
+      <Spin spinning={loading} tip="Loading...">
+        <Space direction="vertical" size="large" className={styles.main}>
+          {/* <div className={styles.supportForm}> */}
+          <Space direction="vertical" size="small" className={styles.main + ' ' + styles.spaceItem}>
+            <p>
+              <b>IMPORTANT! </b>Please allow us 24 hours turn around time to respond to your message!
+            </p>
+            <form onSubmit={handleSubmit} style={formStyle}>
+              <div style={fieldStyle}>
+                <label htmlFor="subject">Subject:</label>
+                <input
+                  type="text"
+                  id="subject"
+                  name="subject"
+                  value={formData.subject}
+                  onChange={handleChange}
+                  style={inputStyle}
+                  required
+                />
               </div>
-            )}
-          </DialogComponent>
+              <div style={fieldStyle}>
+                <label htmlFor="message">Message:</label>
+                <textarea
+                  id="message"
+                  name="message"
+                  value={formData.message}
+                  onChange={handleChange}
+                  style={textareaStyle}
+                  rows={5}
+                  required
+                />
+              </div>
+              <button className={styles.submitbutton} type="submit" disabled={loading}>
+                  {loading ? 'Submiting ...' : 'Submit'}
+                </button>
+            </form>
+          </Space>
+          <Space direction="vertical" size="small" className={styles.main + ' ' + styles.spaceItem}>
+            <Title level={4}>Service Requests </Title>
+            <GridComponent
+              dataSource={enquiries}  // Data source for the grid
+              // rowSelected={handleRowClick} // Event for row selection
+              toolbar={toolbarOptions}  // Include search in the toolbar
+              // editSettings={editSettings}
+              // allowPaging={true} pageSettings={{ pageSize: 20 }}
+              allowExcelExport={true} allowPdfExport={true} toolbarClick={toolbarClick}
+              // allowFiltering={true} // Enable filtering
+              // filterSettings={{ type: 'FilterBar', mode: 'Immediate', immediateModeDelay: 100 }} // Set filter bar for each column
+              height={300}
+              ref={g => grid = g}>
+              <ColumnsDirective>
+                <ColumnDirective field='message_id' headerText='ID' width='50' textAlign='Right' isPrimaryKey={true}
+                  template={(props: any) => (
+                    <a onClick={() => handleRowClick(props)}>{props.message_id}</a>
+                  )} />
+                <ColumnDirective field='subject' headerText='Subject' width='200' textAlign='Left' />
+                <ColumnDirective field='message' headerText='Message' width='500' textAlign='Left' />
+                <ColumnDirective field='ticket_status' headerText='Priority' width='150' textAlign='Left' />
+                <ColumnDirective headerText='Action' width='100' allowEditing={false} template={commandTemplate} />
+              </ColumnsDirective>
+              <Inject services={[Toolbar, ExcelExport, PdfExport]} />
+            </GridComponent>
+
+            {/* Dialog for showing record details */}
+            <DialogComponent
+              visible={dialogVisible}
+              header="Support Details"
+              width='550px'
+              showCloseIcon={true}
+              close={() => setDialogVisible(false)} // Close the dialog
+            >
+              {selectedRecord && (
+                <div className={styles.ModalClass}>
+                  <p><strong>ID:</strong> {selectedRecord.message_id}</p>
+                  <p><strong>Subject:</strong> {selectedRecord.subject}</p>
+                  <p><strong>Message:</strong> {selectedRecord.message}</p>
+                </div>
+              )}
+            </DialogComponent>
+          </Space>
         </Space>
-      </Space>
+      </Spin>
     </div>
    
   );

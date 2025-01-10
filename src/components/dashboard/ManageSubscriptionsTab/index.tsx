@@ -82,8 +82,8 @@ const ManageSubscriptionsTab = () => {
   const [editMode, setEditMode] = useState(false);
   const gridRef = useRef<GridComponent | null>(null);
   const toolbarOptions = ['Add', 'Edit', 'ExcelExport', 'PdfExport', 'Search'];
-   // Create an axios instance with authentication
-   const api = useMemo(() => {
+  // Create an axios instance with authentication
+  const api = useMemo(() => {
     return axios.create({
       baseURL,
       headers: token ? {
@@ -165,13 +165,13 @@ const ManageSubscriptionsTab = () => {
 
   useEffect(() => {
     if (!authLoading && token) {
-    if (!hasFetchedData.current) {
-      fetchData();
-    }
-    hasFetchedData.current = true;
+      if (!hasFetchedData.current) {
+        fetchData();
+      }
+      hasFetchedData.current = true;
 
-  }
-}, [token, authLoading]);
+    }
+  }, [token, authLoading]);
 
   // function pictureTemplate(props: any): any {
   //   // Prepend "localhost" to the image path
@@ -188,16 +188,16 @@ const ManageSubscriptionsTab = () => {
     const isValidImage = props.image_name && props.image_name.trim() !== "";
 
     // Define the full path to the image or fallback to the default image
-    const fullImagePath = isValidImage ? imageBaseURL + getFileNameFromPath(props.image_name) :  image_path;
+    const fullImagePath = isValidImage ? imageBaseURL + getFileNameFromPath(props.image_name) : image_path;
 
     return (
-        <img
-            src={fullImagePath}
-            alt="User Thumbnail"
-            style={{ height: '25px', width: '25px', objectFit: 'cover' }}
-        />
+      <img
+        src={fullImagePath}
+        alt="User Thumbnail"
+        style={{ height: '25px', width: '25px', objectFit: 'cover' }}
+      />
     );
-}
+  }
 
   const handleViewDetails = (userId: number) => {
     setSelectedUserId(userId);
@@ -224,12 +224,18 @@ const ManageSubscriptionsTab = () => {
       //   profilePic: uploadedFile // Adding the file content as a new key-value pair
       // };
       // Get user's timezone
-      console.log(args.data);
+      // console.log(args.data);
       const formDataToSend = new FormData();
-      formDataToSend.append('image_name', args.data.profilePic.fileList[0].originFileObj);
+      // formDataToSend.append('image_name', args.data.profilePic.fileList[0].originFileObj);
+      // Only append image if it exists in the data
+      if (args.data.profilePic?.fileList?.[0]?.originFileObj) {
+        formDataToSend.append('image_name', args.data.profilePic.fileList[0].originFileObj);
+      }
       formDataToSend.append('email', args.data.email);
       formDataToSend.append('full_name', args.data.full_name);
       formDataToSend.append('user_type', "Buy");
+      formDataToSend.append('user_role', args.data.user_role); // Add admin type
+
       setLoading(true)
       try {
         const response = await fetch(baseURL + 'manage_users', {
@@ -266,6 +272,8 @@ const ManageSubscriptionsTab = () => {
       formDataToSend.append('email', args.data.email);
       formDataToSend.append('full_name', args.data.full_name);
       formDataToSend.append('id', args.data.id);
+      formDataToSend.append('user_role', args.data.user_role); // Add admin type
+
       setLoading(true)
 
       try {
@@ -282,7 +290,7 @@ const ManageSubscriptionsTab = () => {
 
         if (response.ok) {
           const newData = await fetchData();  // Re-fetch all data after update
-      
+
         } else {
           console.error('Failed to save the data.');
         }
@@ -335,12 +343,31 @@ const ManageSubscriptionsTab = () => {
 
   const ResetTemplate = (props: any) => {
     return (
-      <button
+      // <button
+      //   className="e-flat e-primary"
+      //   onClick={() => handleButtonClick(props.email)}
+      //   style={{ backgroundColor: '#1677ff', color: 'white', padding: '5px 10px', border: 'none', borderRadius: '10px' }}>
+      //   RESET
+      // </button>
+      <a
+        onClick={(e) => {
+          e.preventDefault();  // Prevent default link behavior
+          handleButtonClick(props.email);
+        }}
         className="e-flat e-primary"
-        onClick={() => handleButtonClick(props.email)}
-        style={{ backgroundColor: '#1677ff', color: 'white', padding: '5px 10px', border: 'none', borderRadius: '10px' }}>
+        style={{
+        //   backgroundColor: '#1677ff',
+        //   color: 'white',
+        //   padding: '5px 10px',
+        //   border: 'none',
+        //   borderRadius: '10px',
+        //   textDecoration: 'none',  // Remove underline
+        //   display: 'inline-block', // Maintain block-like appearance
+          cursor: 'pointer'        // Show pointer cursor on hover
+        }}
+      >
         RESET
-      </button>
+      </a>
     );
   };
 
@@ -374,7 +401,7 @@ const ManageSubscriptionsTab = () => {
                 <ColumnDirective field="user_type" headerText="User Type" width='70' editType="dropdownedit" validationRules={{ required: true }} />
                 <ColumnDirective field="last_update_date" headerText="Last Login Date" type='date' editType="datepickeredit" format='yMd' width='100' validationRules={{ required: true }} />
                 <ColumnDirective field="PasswordReset" headerText="Reset" width='70' template={ResetTemplate} allowEditing={false} />
-                <ColumnDirective field="user_role" headerText="Admin Role" width='100' allowEditing={false} />
+                <ColumnDirective field="user_role" headerText="Role" width='100' allowEditing={false} />
                 <ColumnDirective headerText='Who' width='50' allowEditing={false} template={commandTemplate} />
               </ColumnsDirective>
               <Inject services={[Edit, Page, Toolbar, CommandColumn, ExcelExport, PdfExport, Search]} />
