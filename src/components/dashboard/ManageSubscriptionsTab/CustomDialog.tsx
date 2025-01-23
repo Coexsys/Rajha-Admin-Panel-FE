@@ -1,6 +1,8 @@
-import React, { useState } from 'react';
+import React, { useState, useContext } from 'react';
 import { Modal, Form, Input, Upload, Button, Image, Select  } from 'antd';
 import { UploadOutlined, DeleteOutlined } from '@ant-design/icons';
+import { GlobalContext } from "../../../lib/context";
+
 
 interface CustomDialogProps {
   isOpen: boolean;
@@ -13,15 +15,31 @@ interface CustomDialogProps {
 const CustomDialog: React.FC<CustomDialogProps> = ({ isOpen, data, onClose, onSubmit, editMode }) => {
   const [form] = Form.useForm();
   const imageBaseURL = `${process.env.REACT_APP_IMAGE_URL || ""}`;
+  const { profile } = useContext(GlobalContext);
+  
   const getFileNameFromPath = (imagePath: string) => {
     return imagePath ? imagePath.split('/').pop() || "" : "";
   };
   const [showUpload, setShowUpload] = useState(!editMode || !data?.image_name); // Show upload if no image exists
-
+   // Check if user is editing their own account
+  const isEditingSelf = editMode && profile?.id === data?.id;
+   // Check if current user is admin
+  const isAdmin = profile?.user_role === 'Admin';
+     // Determine if status should be disabled
+  const disableStatus = isEditingSelf && isAdmin;
+  console.log(disableStatus)
   // On form submit
   const handleFormSubmit = () => {
     form.validateFields()
       .then(values => {
+          // Additional validation for admin self-inactivation
+          if (isEditingSelf && isAdmin && values.user_status === 'Inactive') {
+            Modal.error({
+              title: 'Invalid Operation',
+              content: 'Administrators cannot deactivate their own account while logged in.'
+            });
+            return;
+          }
         onSubmit(values); // Call the parent submit function with form data
         form.resetFields();
       })
@@ -104,11 +122,23 @@ const CustomDialog: React.FC<CustomDialogProps> = ({ isOpen, data, onClose, onSu
           />
         </Form.Item>
         <Form.Item
+          name="user_status"
+          label="User Status"
+          rules={[{ required: true, message: 'Please select user status' }]}
+          tooltip={disableStatus ? "Administrators cannot deactivate their own account while logged in" : undefined}
+        >
+          <Select placeholder="Select user status" disabled={disableStatus}>
+            <Select.Option value="Active">Active</Select.Option>
+            <Select.Option value="Inactive">Inactive</Select.Option>
+          </Select>
+        </Form.Item>
+        <Form.Item
           name="user_role"
           label="User Role"
-          rules={[{ required: true, message: 'Please select admin type' }]}
+          rules={[{ required: true, message: 'Please select user type' }]}
+          tooltip={disableStatus ? "Administrators cannot change their own role while logged in" : undefined}
         >
-          <Select placeholder="Select admin type">
+          <Select placeholder="Select user type" disabled={disableStatus}>
             <Select.Option value="admin">Admin</Select.Option>
             <Select.Option value="user">User</Select.Option>
           </Select>

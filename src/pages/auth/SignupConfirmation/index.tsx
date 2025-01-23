@@ -17,7 +17,7 @@ const SignupConfirmation = () => {
         <Space direction="vertical" size="small" className={styles.main}>
           <img src={image_path} alt="logo" className={styles.logo} />
           <h3 className={styles.content}>Congratulations!</h3>
-          <p className={styles.content}>Thank you for subscribing to !</p>
+          <p className={styles.content}>Thank you for subscribing to !</p><strong>COEXSYS</strong>
           <p className={styles.content}>Your subscription details have been emailed to your Email Address provided</p>
         </Space>
         <Flex justify="center" gap={8} className={styles.footer}>

@@ -158,36 +158,44 @@ const UserDetailsModal: React.FC<UserDetailsModalProps> = ({ visible, onClose })
       },
       maxCount: 1,
     };
-    const sendCompanyCloseAccountRequest  = async () => {
-      setCloseReq(true)
-      try {
-        setbtnLoading(true);
-        const response = await fetch(baseURL + 'send_company_close_account_request', {
-          method: 'POST',
-          headers: {
-            // 'Content-Type':'multipart/form-data',
-            'Authorization': `Bearer ${token}`,
-          },
-        });
-        const result = await response.json(); // Parse the JSON response
-        if (response.ok && result.success) {
-          // Show success message if the operation was successful
-            message.success(result.message || "Request Send successfully!");
-        } else {
-          // Show error message from the API if available
-          message.error(result.message || "Failed to send Request.");
+    const sendCompanyCloseAccountRequest = async () => {
+      Modal.confirm({
+        title: 'Close Company Account',
+        content: 'Are you sure you want to CANCEL all your subscription and close your company account? This action cannot be undone.',
+        okText: 'Yes, Close Account',
+        okButtonProps: { danger: true },
+        cancelText: 'Cancel',
+        onOk: async () => {
+          setCloseReq(true);
+          try {
+            setbtnLoading(true);
+            const response = await fetch(baseURL + 'send_company_close_account_request', {
+              method: 'POST',
+              headers: {
+                'Authorization': `Bearer ${token}`,
+              },
+            });
+            const result = await response.json();
+            if (response.ok && result.success) {
+              message.success(result.message || "Request sent successfully!");
+              window.location.href = `${process.env.REACT_APP_WINDOW_URL || ""}/`;
+            } else {
+              message.error(result.message || "Failed to send request.");
+              setCloseReq(false);
+            }
+          } catch (error) {
+            message.error("An error occurred while requesting to close company.");
+            console.error("Error requesting to close company:", error);
+            setCloseReq(false);
+          } finally {
+            setbtnLoading(false);
+          }
+        },
+        onCancel: () => {
+          setCloseReq(false);
         }
-      } catch (error) {
-        // Handle network or unexpected errors
-        message.error("An error occurred while Requesting .");
-        console.error("Error Requesting to close company:", error);
-      } finally {
-        setTimeout(() => {
-          // Simulating response from backend
-          setbtnLoading(false);
-        }, 3000); // Simulate 3 seconds delay
-      }
-    }
+      });
+    };
   
 
   const subscriptionColumns = [

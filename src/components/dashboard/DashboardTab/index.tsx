@@ -123,7 +123,7 @@ const DashboardTab: React.FC = () => {
   const [searchParams] = useSearchParams();
   const hostedId = searchParams.get("hostedpage_id");
 
-  
+
   // Create an axios instance with authentication
   const api = useMemo(() => {
     return axios.create({
@@ -154,16 +154,16 @@ const DashboardTab: React.FC = () => {
       if (licenseData.plan_data?.years) {
         setYearlyLicensePlans(licenseData.plan_data.years);
       }
-      
+
       if (licenseData.plan_data?.months) {
         setMonthlyLicensePlans(licenseData.plan_data.months);
       }
-      
+
       const combinedArray = [
         ...(licenseData.plan_data?.months || []),
         ...(licenseData.plan_data?.years || []),
       ];
-      
+
       // if (licenseData.plan_data.years) {
       //   setYearlyLicensePlans(licenseData.plan_data.years)
       // }
@@ -283,7 +283,7 @@ const DashboardTab: React.FC = () => {
 
       // Handle subscription update in the UI or state
       alert("Your subscription has been successfully upgraded!");
-      
+
     } catch (error) {
       // console.error('Error fetching data:', error);
       console.error("Error fetching subscription details:", error.response?.data || error.message);
@@ -509,7 +509,9 @@ const DashboardTab: React.FC = () => {
         handleCancel();
         await fetchData();  // Refresh data
       } else {
-        message.error('Failed to purchase licenses');
+        // Parse the response to extract error details
+        const errorData = await response.json();
+        message.error(errorData.error || 'Failed to purchase licenses');
       }
 
     } catch (error) {
@@ -753,7 +755,7 @@ const DashboardTab: React.FC = () => {
         rowKey="subscription_id" // Add unique row key
         renderItem={(plan) => (
           <List.Item
-          key={plan.subscription_id} // Add unique key
+            key={plan.subscription_id} // Add unique key
             onClick={() => plan.subscription_id && handleListClick(plan.subscription_id)}
             style={{ cursor: plan.subscription_id ? 'pointer' : 'default' }}
           >
@@ -790,7 +792,7 @@ const DashboardTab: React.FC = () => {
         rowKey="subscription_id" // Add unique row key
         renderItem={(plan) => (
           <List.Item
-          key={plan.subscription_id} // Add unique key
+            key={plan.subscription_id} // Add unique key
             onClick={() => plan.subscription_id && handleListClick(plan.subscription_id)}
             style={{ cursor: plan.subscription_id ? 'pointer' : 'default' }}
           >
@@ -910,8 +912,8 @@ const DashboardTab: React.FC = () => {
       if (response.ok && result.success) {
         // Show success message if the operation was successful
         if (result.redirect_url) {
-          window.location.href = result.redirect_url; // Redirect if URL is provided
-          message.success(result.message || "Subscription updated successfully!");
+          window.open(result.redirect_url, '_blank');
+          // message.success(result.message || "Subscription updated successfully!");
         }
       } else {
         // Show error message from the API if available
@@ -986,18 +988,18 @@ const DashboardTab: React.FC = () => {
                 <Title level={4}>License Usage </Title>
               </Col>
               {profile?.is_trial === false && (
-              <Col>
-                <Button type="primary" onClick={showModal}>
-                  Buy New License
-                </Button>
-                <Button
-                  type="default"
-                  onClick={openRemoveLicense}
-                  style={{ marginLeft: '10px' }}
-                >
-                  Remove License
-                </Button>
-              </Col>
+                <Col>
+                  <Button type="primary" onClick={showModal}>
+                    Buy New License
+                  </Button>
+                  <Button
+                    type="default"
+                    onClick={openRemoveLicense}
+                    style={{ marginLeft: '10px' }}
+                  >
+                    Remove License
+                  </Button>
+                </Col>
               )}
 
             </Row>
@@ -1027,9 +1029,9 @@ const DashboardTab: React.FC = () => {
             </Row>
           </Space>
           <Space direction="vertical" size="small" className={styles.main + ' ' + styles.spaceItem}>
-          {profile.is_trial === false ? (
-            <Tabs defaultActiveKey="1" items={items} onChange={onChange} />
-          ):( <Title level={5}>You are in a trial period, click the Upgrade button to purchase a license</Title>)}
+            {profile.is_trial === false ? (
+              <Tabs defaultActiveKey="1" items={items} onChange={onChange} />
+            ) : (<Title level={5}>You are in a trial period, click the Upgrade button to purchase a license</Title>)}
           </Space>
           <Row style={{ paddingLeft: '20px' }} className={styles.main + ' ' + styles.spaceItem}>
             <Col span={24}>
@@ -1079,8 +1081,8 @@ const DashboardTab: React.FC = () => {
                 <Title level={5}>Your Next Payments</Title>
               </Col>
               <Col>
-                <Button type="primary" onClick={updateSubscription}  disabled={loading}>
-                {loading ? ' Updating...' : ' Update Payment Details'}
+                <Button type="primary" onClick={updateSubscription} disabled={loading}>
+                  {loading ? ' Updating...' : ' Update Payment Details'}
                   {/* Update Payment Details */}
                 </Button>
               </Col>

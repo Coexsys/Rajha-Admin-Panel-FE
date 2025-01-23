@@ -2,8 +2,9 @@ import { Flex, Space, Button, Tooltip, Spin, Dropdown, message } from "antd";
 
 import { Row, Col, Typography } from 'antd';
 const { Title } = Typography;
-import React, { useEffect, useState, useRef, useMemo } from 'react';
+import React, { useEffect, useState, useRef, useMemo, useContext } from 'react';
 import axios from 'axios';
+import { GlobalContext } from "../../../lib/context";
 
 import {
   GridComponent,
@@ -81,7 +82,9 @@ const ManageSubscriptionsTab = () => {
   const [dialogData, setDialogData] = useState<UserData | null>(null);
   const [editMode, setEditMode] = useState(false);
   const gridRef = useRef<GridComponent | null>(null);
+  const { profile, setProfile } = useContext(GlobalContext);
   const toolbarOptions = ['Add', 'Edit', 'ExcelExport', 'PdfExport', 'Search'];
+  const [gridKey, setGridKey] = useState(0); 
   // Create an axios instance with authentication
   const api = useMemo(() => {
     return axios.create({
@@ -153,8 +156,11 @@ const ManageSubscriptionsTab = () => {
       });
       const result = await response.json(); // Assuming the API returns JSON data
       setData(result); // Update state with the fetched data
+      setGridKey(prevKey => prevKey + 1);
+      return result; // Return the result for immediate use if needed
     } catch (error) {
       console.error('Error fetching data:', error);
+      message.error('Failed to fetch user data');
     } finally {
       setTimeout(() => {
         // Simulating response from backend
@@ -204,6 +210,11 @@ const ManageSubscriptionsTab = () => {
     setModalVisible(true);
   };
   function toggleTemplate(props: any): any {
+   
+    // Hide the button if the user ID matches the authenticated user's ID
+    if (props.id === profile.id && profile.user_role == "Admin" || props.user_status == "Inactive") {
+      return null; // return nothing to hide the button
+    }
     return <div style={{ display: 'content' }} ><Button onClick={() => handleViewDetails(props.id)}><SolutionOutlined style={{ fontSize: '16px', marginLeft: '10px', color: '#1677ff' }} /></Button></div>;
   };
 
@@ -218,137 +229,227 @@ const ManageSubscriptionsTab = () => {
     );
   };
   const actionComplete = async (args: any) => {
-    if (args.requestType === 'save' && args.action === 'add') {
-      // args.data = {
-      //   ...args.data,
-      //   profilePic: uploadedFile // Adding the file content as a new key-value pair
-      // };
-      // Get user's timezone
-      // console.log(args.data);
-      const formDataToSend = new FormData();
-      // formDataToSend.append('image_name', args.data.profilePic.fileList[0].originFileObj);
-      // Only append image if it exists in the data
-      if (args.data.profilePic?.fileList?.[0]?.originFileObj) {
-        formDataToSend.append('image_name', args.data.profilePic.fileList[0].originFileObj);
-      }
-      formDataToSend.append('email', args.data.email);
-      formDataToSend.append('full_name', args.data.full_name);
-      formDataToSend.append('user_type', "Buy");
-      formDataToSend.append('user_role', args.data.user_role); // Add admin type
-
-      setLoading(true)
+    if (args.requestType === 'save' && (args.action === 'add' || args.action === 'edit')) {
+      setLoading(true);
       try {
-        const response = await fetch(baseURL + 'manage_users', {
-          method: 'POST',
-          headers: {
-            // 'Content-Type':'multipart/form-data',
-            'Authorization': `Bearer ${token}`,
-          }, body: formDataToSend,
-        });
-
-        if (response.ok) {
-          const newData = await fetchData();  // Re-fetch all data after update
-        } else {
-          console.error('Failed to save the data.');
+        const formDataToSend = new FormData();
+        
+        // Handle file upload if exists
+        if (args.data.profilePic?.fileList?.[0]?.originFileObj) {
+          formDataToSend.append('image_name', args.data.profilePic.fileList[0].originFileObj);
         }
-      } catch (error) {
-        console.error('Error while saving the data:', error);
-      } finally {
-        setTimeout(() => {
-          // Simulating response from backend
-          setLoading(false);
-        }, 3000); // Simulate 3 seconds delay
-      }
-    } else if (args.requestType === 'save' && args.action === 'edit') {
-      // args.data = {
-      //   ...args.data,
-      //   profilePic: uploadedFile // Adding the file content as a new key-value pair
-      // };
-      const formDataToSend = new FormData();
-      // Append only if `profilePic` data exists in `args.data`
-      if (args.data.profilePic?.fileList?.[0]?.originFileObj) {
-        formDataToSend.append('image_name', args.data.profilePic.fileList[0].originFileObj);
-      }
-      formDataToSend.append('email', args.data.email);
-      formDataToSend.append('full_name', args.data.full_name);
-      formDataToSend.append('id', args.data.id);
-      formDataToSend.append('user_role', args.data.user_role); // Add admin type
+        
+        // Append other form data
+        formDataToSend.append('email', args.data.email);
+        formDataToSend.append('full_name', args.data.full_name);
+        formDataToSend.append('user_type', "Buy");
+        formDataToSend.append('user_status', args.data.user_status);
+        formDataToSend.append('user_role', args.data.user_role);
+        
+        if (args.action === 'edit') {
+          formDataToSend.append('id', args.data.id);
+        }
 
-      setLoading(true)
-
-      try {
-        const updateUser = args.data.id;
-
-        const response = await fetch(baseURL + `manage_users/edit`, {
+        const endpoint = args.action === 'add' ? 'manage_users' : 'manage_users/edit';
+        const response = await fetch(baseURL + endpoint, {
           method: 'POST',
           headers: {
             'Authorization': `Bearer ${token}`,
-
           },
           body: formDataToSend,
         });
-
+        const responseData = await response.json();
         if (response.ok) {
-          const newData = await fetchData();  // Re-fetch all data after update
-
+          message.success(`User ${args.action === 'add' ? 'added' : 'updated'} successfully`);
+          // Immediately refresh the grid data
+          await fetchData();
+          
+          // If using gridRef, you can also refresh the grid directly
+          if (gridRef.current) {
+            gridRef.current.refresh();
+          }
+           // Close any open dialogs
+           setShowDialog(false);
         } else {
-          console.error('Failed to save the data.');
-        }
+            // Handle the simple error message format
+            if (responseData.data) {
+              // Get the first error message from any field
+              const firstError = Object.values(responseData.data)[0];
+              if (Array.isArray(firstError)) {
+                message.error(firstError[0]);
+              } else {
+                message.error(firstError as string);
+              }
+            } else if (responseData.message) {
+              message.error(responseData.message);
+            } else {
+              message.error(`Failed to ${args.action} user`);
+            }
+          }
+        
       } catch (error) {
-        console.error('Error while saving the data:', error);
+        console.error(`Error while ${args.action}ing the data:`, error);
+        message.error(`Failed to ${args.action} user. Please try again.`);
       } finally {
-        setTimeout(() => {
-          // Simulating response from backend
-          setLoading(false);
-        }, 3000); // Simulate 3 seconds delay
+        setLoading(false);
       }
     }
   };
+
+  // const actionComplete = async (args: any) => {
+  //   if (args.requestType === 'save' && args.action === 'add') {
+  //     setLoading(true);
+  //     const formDataToSend = new FormData();
+  //     // formDataToSend.append('image_name', args.data.profilePic.fileList[0].originFileObj);
+  //     // Only append image if it exists in the data
+  //     if (args.data.profilePic?.fileList?.[0]?.originFileObj) {
+  //       formDataToSend.append('image_name', args.data.profilePic.fileList[0].originFileObj);
+  //     }
+  //     formDataToSend.append('email', args.data.email);
+  //     formDataToSend.append('full_name', args.data.full_name);
+  //     formDataToSend.append('user_type', "Buy");
+  //     formDataToSend.append('user_role', args.data.user_role); // Add admin type
+  //     try {
+  //       const response = await fetch(baseURL + 'manage_users', {
+  //         method: 'POST',
+  //         headers: {
+  //           // 'Content-Type':'multipart/form-data',
+  //           'Authorization': `Bearer ${token}`,
+  //         }, body: formDataToSend,
+  //       });
+
+  //       if (response.ok) {
+  //         const newData = await fetchData();  // Re-fetch all data after update
+  //       } else {
+  //         console.error('Failed to save the data.');
+  //       }
+  //     } catch (error) {
+  //       console.error('Error while saving the data:', error);
+  //     } finally {
+  //       setTimeout(() => {
+  //         // Simulating response from backend
+  //         setLoading(false);
+  //       }, 3000); // Simulate 3 seconds delay
+  //     }
+  //   } else if (args.requestType === 'save' && args.action === 'edit') {
+  //     // args.data = {
+  //     //   ...args.data,
+  //     //   profilePic: uploadedFile // Adding the file content as a new key-value pair
+  //     // };
+  //     const formDataToSend = new FormData();
+  //     // Append only if `profilePic` data exists in `args.data`
+  //     if (args.data.profilePic?.fileList?.[0]?.originFileObj) {
+  //       formDataToSend.append('image_name', args.data.profilePic.fileList[0].originFileObj);
+  //     }
+  //     formDataToSend.append('email', args.data.email);
+  //     formDataToSend.append('full_name', args.data.full_name);
+  //     formDataToSend.append('id', args.data.id);
+  //     formDataToSend.append('user_role', args.data.user_role); // Add admin type
+
+  //     setLoading(true)
+
+  //     try {
+  //       const updateUser = args.data.id;
+
+  //       const response = await fetch(baseURL + `manage_users/edit`, {
+  //         method: 'POST',
+  //         headers: {
+  //           'Authorization': `Bearer ${token}`,
+
+  //         },
+  //         body: formDataToSend,
+  //       });
+
+  //       if (response.ok) {
+  //         const newData = await fetchData();  // Re-fetch all data after update
+
+  //       } else {
+  //         console.error('Failed to save the data.');
+  //       }
+  //     } catch (error) {
+  //       console.error('Error while saving the data:', error);
+  //     } finally {
+  //       setTimeout(() => {
+  //         // Simulating response from backend
+  //         setLoading(false);
+  //       }, 3000); // Simulate 3 seconds delay
+  //     }
+  //   }
+  // };
   const handleDialogSubmit = (formData: UserData) => {
     actionComplete({ requestType: 'save', action: editMode ? 'edit' : 'add', data: formData });
     setShowDialog(false); // Close the dialog after submission    
   };
-
   const handleButtonClick = async (email: any) => {
-    const formDataToSend = new FormData();
-    formDataToSend.append('email', email);
-    setLoading(true)
+    setLoading(true);
     try {
-      const response = await fetch(baseURL + `manage_users/send-otp`, {
-        method: 'POST', // or 'POST', 'PUT', etc.
-        headers: {
-          'Content-Type': 'application/json',
-          'Authorization': `Bearer ${token}`,
+        // Send JSON data instead of FormData
+        const response = await fetch(baseURL + `manage_users/send-otp`, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'Authorization': `Bearer ${token}`,
+            },
+            // Convert data to JSON string
+            body: JSON.stringify({ email: email }),
+        });
 
-        },
-        body: formDataToSend,
-      });
-
-      if (response.ok) {
-        const result = await response.json();
-        console.log('API Response:', result);
-        // Optionally, update the grid data or UI based on the response
-      } else {
-        console.error('API request failed with status:', response.status);
-      }
+        if (response.ok) {
+            message.success('An OTP verification email has been sent to your email address');
+            const result = await response.json();
+            console.log('API Response:', result);
+        } else if (response.status === 302) {
+            // Handle redirect
+            message.error('Session expired. Please login again.');
+        } else {
+            message.error('Failed to send OTP');
+            console.error('API request failed with status:', response.status);
+        }
     } catch (error) {
-      console.error('Error calling API:', error);
+        console.error('Error calling API:', error);
+        message.error('An error occurred while sending OTP');
     } finally {
-      setTimeout(() => {
-        // Simulating response from backend
         setLoading(false);
-      }, 3000); // Simulate 3 seconds delay
     }
-  };
+};
+
+  // const handleButtonClick = async (email: any) => {
+  //   const formDataToSend = new FormData();
+  //   formDataToSend.append('email', email);
+  //   setLoading(true)
+  //   try {
+  //     const response = await fetch(baseURL + `manage_users/send-otp`, {
+  //       method: 'POST', // or 'POST', 'PUT', etc.
+  //       headers: {
+  //         'Content-Type': 'application/json',
+  //         'Authorization': `Bearer ${token}`,
+
+  //       },
+  //       body: formDataToSend,
+  //     });
+
+  //     if (response.ok) {
+  //       message.success('An OTP verification email has been sent to your email address');
+  //       const result = await response.json();
+  //       console.log('API Response:', result);
+  //       // Optionally, update the grid data or UI based on the response
+  //     } else {
+  //        message.error('API request failed with status:', response.status);
+  //       console.error('API request failed with status:', response.status);
+  //     }
+  //   } catch (error) {
+  //     console.error('Error calling API:', error);
+  //   } finally {
+  //     setTimeout(() => {
+  //       // Simulating response from backend
+  //       setLoading(false);
+  //     }, 3000); // Simulate 3 seconds delay
+  //   }
+  // };
 
   const ResetTemplate = (props: any) => {
     return (
-      // <button
-      //   className="e-flat e-primary"
-      //   onClick={() => handleButtonClick(props.email)}
-      //   style={{ backgroundColor: '#1677ff', color: 'white', padding: '5px 10px', border: 'none', borderRadius: '10px' }}>
-      //   RESET
-      // </button>
+   
       <a
         onClick={(e) => {
           e.preventDefault();  // Prevent default link behavior
@@ -356,13 +457,6 @@ const ManageSubscriptionsTab = () => {
         }}
         className="e-flat e-primary"
         style={{
-        //   backgroundColor: '#1677ff',
-        //   color: 'white',
-        //   padding: '5px 10px',
-        //   border: 'none',
-        //   borderRadius: '10px',
-        //   textDecoration: 'none',  // Remove underline
-        //   display: 'inline-block', // Maintain block-like appearance
           cursor: 'pointer'        // Show pointer cursor on hover
         }}
       >
@@ -379,6 +473,7 @@ const ManageSubscriptionsTab = () => {
           <Space direction="vertical" size="small" className={styles.main + ' ' + styles.spaceItem}>
             <Title level={4}>Manage Subscriptions </Title>
             <GridComponent
+              key={gridKey} // Add this key prop
               dataSource={data}
               toolbar={toolbarOptions}
               allowPaging={true}
@@ -397,11 +492,12 @@ const ManageSubscriptionsTab = () => {
                 <ColumnDirective field='email' headerText='Email' width='120' type="string" validationRules={{ required: true, email: true }} />
                 <ColumnDirective field='License Assigned' headerText='License Assigned' width='100' type="boolean" template={toggleTemplate} />
                 <ColumnDirective field='full_name' headerText='Full Name' width='100' type="string" editType="stringedit" validationRules={{ required: true }} />
-                <ColumnDirective field='creation_date' headerText='Date Signed up' type='date' editType="datepickeredit" format='yMd' width='100' validationRules={{ required: true }} />
                 <ColumnDirective field="user_type" headerText="User Type" width='70' editType="dropdownedit" validationRules={{ required: true }} />
-                <ColumnDirective field="last_update_date" headerText="Last Login Date" type='date' editType="datepickeredit" format='yMd' width='100' validationRules={{ required: true }} />
+                <ColumnDirective field="user_status" headerText="User Status" width='70' editType="dropdownedit" validationRules={{ required: true }} />
                 <ColumnDirective field="PasswordReset" headerText="Reset" width='70' template={ResetTemplate} allowEditing={false} />
                 <ColumnDirective field="user_role" headerText="Role" width='100' allowEditing={false} />
+                {/* <ColumnDirective field='creation_date' headerText='Date Signed up' type='date' editType="datepickeredit" format='yMd' width='100' validationRules={{ required: true }} /> */}
+                {/* <ColumnDirective field="last_update_date" headerText="Last Login Date" type='date' editType="datepickeredit" format='yMd' width='100' validationRules={{ required: true }} /> */}
                 <ColumnDirective headerText='Who' width='50' allowEditing={false} template={commandTemplate} />
               </ColumnsDirective>
               <Inject services={[Edit, Page, Toolbar, CommandColumn, ExcelExport, PdfExport, Search]} />
