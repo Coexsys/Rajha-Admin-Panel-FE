@@ -9,6 +9,7 @@ import NavLayout from "./pages/NavLayout";
 
 // Pages
 import SignIn from "./pages/auth/SignIn";
+import Promotion from "./pages/auth/Promotion";
 import SignUp from "./pages/auth/SignUp";
 import Zoho from "./pages/auth/Zoho";
 import SignupConfirmation from "./pages/auth/SignupConfirmation";
@@ -79,6 +80,7 @@ function App() {
       element: <AuthLayout />,
       children: [
         { path: "signin", element: <SignIn /> },
+        { path: "promotion-signup", element: <Promotion /> },
         { path: "signup", element: <SignUp /> },
         { path: "signup-confirmation", element: <SignupConfirmation /> },
         { path: "plans", element: <Zoho />},

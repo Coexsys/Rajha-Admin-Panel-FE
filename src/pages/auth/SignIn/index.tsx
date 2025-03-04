@@ -216,9 +216,16 @@ const SignIn = () => {
           </form>
         )}
       </Card>
+      <p className="text-secondary">
       <Link to={`${path}/auth/reset-password`} className="mb-2 text-center text-primary">
-        Password Help
+        Password Help 
       </Link>
+       <span> | </span>
+      <Link to={`${path}/auth/promotion-signup`} className="mb-2 text-center text-primary">
+         Promotion Space
+      </Link>
+      </p>
+      
       <p className="text-secondary">
         Don't have account?{" "}
         <Link to={`${path}/auth/plans`} className="text-primary">

@@ -69,7 +69,8 @@ const TrialUpdate: React.FC = () => {
 
           if (hostedPageUrl) {
             // Redirect to the hosted page URL
-            window.location.href = hostedPageUrl;
+            // window.location.href = hostedPageUrl;
+            window.open(hostedPageUrl, '_blank');
           } else {
             // If no hosted page URL, handle success normally
             message.success('Subscription upgraded successfully');

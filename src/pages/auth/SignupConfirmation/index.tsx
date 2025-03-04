@@ -16,9 +16,8 @@ const SignupConfirmation = () => {
       <Space direction="vertical" size="large" className={styles.side}>
         <Space direction="vertical" size="small" className={styles.main}>
           <img src={image_path} alt="logo" className={styles.logo} />
-          <h3 className={styles.content}>Congratulations!</h3>
-          <p className={styles.content}>Thank you for subscribing to !</p><strong>COEXSYS</strong>
-          <p className={styles.content}>Your subscription details have been emailed to your Email Address provided</p>
+          <p className={styles.content}>Thanks for subscribing to <strong>Coexsys Project Management Cloud!</strong></p>
+          <p className={styles.content}>Check your email for subscription details and follow the instructions to complete sign-up.</p>
         </Space>
         <Flex justify="center" gap={8} className={styles.footer}>
           <a href={`${process.env.REACT_APP_BASE_URL || ""}/auth/signin`}>Login Here</a>
