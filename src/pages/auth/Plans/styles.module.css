@@ -1,0 +1,133 @@
+.plansContainer {
+  height: 496px;
+  width: 1108px;
+  margin: 0 auto;
+  padding: 20px;
+  background-color: white;
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+}
+
+.planTabs {
+  display: flex;
+  justify-content: center;
+  margin-bottom: 30px;
+}
+
+.tabButton {
+  padding: 10px 30px;
+  border-radius: 50px;
+  border: 1px solid #e0e0e0;
+  background-color: white;
+  cursor: pointer;
+  font-size: 14px;
+  font-weight: 400;
+  outline: none;
+  margin: 0 5px;
+  transition: all 0.3s ease;
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+
+}
+
+.tabButton.active {
+  background-color: #f8cd75;
+  border-color: #f8cd75;
+  color: #000;
+}
+
+.plansGrid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 20px;
+  justify-content: center;
+}
+
+.planCard {
+  margin-top: 50px;
+  border: 1px solid #e0e0e0;
+  border-radius: 8px;
+  overflow: hidden;
+  width: 350px;
+  background-color: white;
+  box-shadow: 0 2px 5px rgba(0,0,0,0.05);
+  display: flex;
+  flex-direction: column;
+}
+
+.planHeader {
+  padding: 15px;
+  border-bottom: 1px solid #e0e0e0;
+  text-align: center;
+  font-weight: 400;
+  font-size: 14px;
+  color: #000;
+  line-height: 20px;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+}
+
+.planPrice {
+  padding: 25px 15px;
+  text-align: center;
+}
+
+.price {
+  font-size: 32px;
+  font-weight: 500;
+  color: #000;
+}
+
+.billingCycle {
+  font-size: 14px;
+  color: #555;
+  margin-top: 5px;
+}
+
+.trialBtn {
+  background-color: #f8cd75;
+  color: #000;
+  border: none;
+  padding: 12px;
+  width: 90%;
+  margin: 0 5%;
+  text-align: center;
+  font-weight: 500;
+  margin-bottom: 20px;
+  cursor: pointer;
+  border-radius: 4px;
+  text-transform: uppercase;
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+
+}
+
+.features {
+  padding: 0 15px 20px;
+}
+
+.feature {
+  display: flex;
+  align-items: center;
+  margin-bottom: 10px;
+  font-size: 14px;
+  color: #333;
+}
+
+.feature svg {
+  color: #333;
+  margin-right: 10px;
+  flex-shrink: 0;
+}
+
+.loading,
+.error,
+.noPlans {
+  text-align: center;
+  padding: 30px;
+  font-size: 16px;
+  color: #555;
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+
+}
+
+.error {
+  color: #e74c3c;
+}

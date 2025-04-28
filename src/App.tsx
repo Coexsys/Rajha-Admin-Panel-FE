@@ -1,4 +1,6 @@
 import { useRoutes } from "react-router-dom";
+import { Navigate } from "react-router-dom";
+
 import "./app.css";
 import './globals.d.ts';
 
@@ -12,6 +14,7 @@ import SignIn from "./pages/auth/SignIn";
 import Promotion from "./pages/auth/Promotion";
 import SignUp from "./pages/auth/SignUp";
 import Zoho from "./pages/auth/Zoho";
+import Plans from "./pages/auth/Plans";
 import SignupConfirmation from "./pages/auth/SignupConfirmation";
 import OTP from "./pages/auth/OTP";
 import SignInHelp from "./pages/auth/SignInHelp";
@@ -49,6 +52,8 @@ function App() {
           path: `${process.env.REACT_APP_BASE_URL || ""}`,
           element: <NavLayout />,
           children: [
+            { path: "", element: <Navigate to="dashboard" replace /> },
+            { path: "dashboard", element: <Dashboard /> },
             // { path: "navigation", element: <Navigation /> },
             // { path: "collaboration", element: <Collaboration /> },
             // { path: "requirements", element: <Requirements /> },
@@ -56,7 +61,6 @@ function App() {
             // { path: "assumptions", element: <Assumptions /> },
             // { path: "assumptions/:id", element: <Assumption /> },
             // { path: "project_documents", element: <ProjectDocuments /> },
-            { path: "dashboard", element: <Dashboard /> },
             // { path: "activity", element: <Activity /> },
             // { path: "stakeholders", element: <Stakeholders /> },
             // { path: "risk_management", element: <RiskManagement /> },
@@ -83,7 +87,8 @@ function App() {
         { path: "promotion-signup", element: <Promotion /> },
         { path: "signup", element: <SignUp /> },
         { path: "signup-confirmation", element: <SignupConfirmation /> },
-        { path: "plans", element: <Zoho />},
+        // { path: "zoho", element: <Zoho />},
+        { path: "plans", element: <Plans />},
         { path: "otp", element: <OTP /> },
         {path: "reset-password", element: <SignInHelp/>},
         {path:"forgot-password/:id/:time", element: <ForgotPassword/>}

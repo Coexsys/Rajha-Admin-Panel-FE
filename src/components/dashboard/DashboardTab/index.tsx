@@ -243,7 +243,7 @@ const DashboardTab: React.FC = () => {
           image: plan.image,
           price: plan.recurring_price,
           interval_unit: plan.interval_unit,
-          licenseQty: 0, // Default initial quantity is 1
+          licenseQty: 1, // Default initial quantity is 1
           total: plan.recurring_price, // Initial totalAmount is price * quantity
           licenses_available: 0,
           licenses_used: 0,
@@ -282,7 +282,9 @@ const DashboardTab: React.FC = () => {
       console.log("Updated Subscription Details:", result);
 
       // Handle subscription update in the UI or state
-      alert("Your subscription has been successfully upgraded!");
+      // alert(result.message);
+      message.success(result.message);
+
 
     } catch (error) {
       // console.error('Error fetching data:', error);
@@ -833,6 +835,8 @@ const DashboardTab: React.FC = () => {
     { title: 'Total License', dataIndex: 'total_licenses', key: 'total_licenses' },
     {
       title: 'Amount', dataIndex: 'amount', key: 'amount', render: (amount: string | number | null) => {
+        return `$${amount}`
+
         const numericAmount = Number(amount); // Convert to number
         return isNaN(numericAmount)
           ? "-" // Handle non-numeric cases
@@ -859,6 +863,8 @@ const DashboardTab: React.FC = () => {
     { key: '2', field: 'Renew Until Cancelled', value: '-' },
     {
       key: '3', field: 'Amount', value: amount, render: (amount: string | number | null) => {
+        return `$${amount}`
+
         const numericAmount = Number(amount); // Convert to number
         return isNaN(numericAmount)
           ? "-" // Handle non-numeric cases
@@ -966,8 +972,11 @@ const DashboardTab: React.FC = () => {
       title: 'Amount ($)',
       dataIndex: 'amount',
       key: 'amount',
-      render: (amount: string | number | null) => {
-        const numericAmount = Number(amount); // Convert to number
+      render: (amount: string  | null) => {
+        return `$${amount}`
+        const str: string = amount;
+        const numericAmount = Number(str); // Convert to number
+        console.log(numericAmount)
         return isNaN(numericAmount)
           ? "-" // Handle non-numeric cases
           : `$${numericAmount.toFixed(2)}`;
