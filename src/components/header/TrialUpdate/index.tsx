@@ -81,7 +81,11 @@ const TrialUpdate: React.FC = () => {
           message.error(response.data.message || 'Upgrade failed');
         }
       } catch (error) {
-        message.error('An error occurred while upgrading subscription');
+        if (axios.isAxiosError(error) && error.response) {
+          message.error(error.response.data.message || 'Upgrade failed');
+        } else {
+          message.error('An error occurred while upgrading subscription');
+        }
       } finally {
         setIsLoading(false);
       }

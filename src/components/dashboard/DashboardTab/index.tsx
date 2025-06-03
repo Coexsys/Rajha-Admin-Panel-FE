@@ -368,7 +368,11 @@ const DashboardTab: React.FC = () => {
   useEffect(() => {
     const organizedData = organizeSubscriptionsByPlanCode(plans, subscriptions);
     const month_plans = organizedData.filter((plan) => plan.interval_unit === 'months');
-    const year_plans = organizedData.filter((plan) => plan.interval_unit === 'years');
+    // const year_plans = organizedData.filter((plan) => plan.interval_unit === 'years');
+    const year_plans = organizedData.filter((plan) =>
+      plan.interval_unit === 'years' && !plan.name.toLowerCase().includes('promo')
+    );
+
     // console.log(organizedData)
     setMonthlyPlans(month_plans);
     setYearlyPlans(year_plans);
