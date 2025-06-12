@@ -35,7 +35,7 @@ const TrialUpdate: React.FC = () => {
 
   // Ensure the component only renders for trial users
   useEffect(() => {
-    if (profile?.trial_remaining_days === 0) {
+    if (profile?.trial_remaining_days === 1 && profile?.hasCard == false) {
       setIsModalVisible(true);
     }
   }, [profile]);
@@ -218,10 +218,9 @@ const TrialUpdate: React.FC = () => {
         title="Upgrade Your Plan"
         open={isModalVisible}
         confirmLoading={isLoading}
-
-        closable={profile?.trial_remaining_days !== 0} // Make it closable only if days are not zero
+        closable={profile?.trial_remaining_days !== 1 && profile?.hasCard == true} // Make it closable only if days are not zero
         onCancel={() => {
-          if (profile?.trial_remaining_days !== 0) {
+          if (profile?.trial_remaining_days !== 1 && profile?.hasCard == true) {
             setIsModalVisible(false);
             // setErrors({ cardNumber: "", expiryDate: "", cvv: "" }); 
           }

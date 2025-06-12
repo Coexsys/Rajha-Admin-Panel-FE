@@ -61,8 +61,10 @@ const SignUp = () => {
       try {
         setPlanLoading(true);
         const response = await axios.get(`${baseURL}plans`);
-        const allPlans  = response.data;
+        // const allPlans  = response.data;
+        const allPlans = Object.values(response.data) as any[];
         const selectedPlan = allPlans.find((plan:any) => plan.plan_id === plan_id);
+        console.log(selectedPlan);
         
         if (!selectedPlan) {
           setIsPlanValid(false);
@@ -162,18 +164,23 @@ const SignUp = () => {
   
   let trialText = '';
   if (loading) {
-    if (planDetails.trial_period > 0) {
-      trialText = `Activating ${planDetails.trial_period} DAYS TRIAL`;
-    } else {
-      trialText = 'SUBSCRIBING';
-    }
+    trialText = `Activating TRIAL`;
   } else {
-    if (planDetails.trial_period > 0) {
-      trialText = `${planDetails.trial_period} DAYS TRIAL`;
-    } else {
-      trialText = 'SUBSCRIBE NOW';
-    }
-  }
+    trialText = 'ACTIVATE TRIAL';
+  } 
+
+  //   if (planDetails.trial_period > 0) {
+  //     trialText = `Activating ${planDetails.trial_period} DAYS TRIAL`;
+  //   } else {
+  //     trialText = 'SUBSCRIBING';
+  //   }
+  // } else {
+  //   if (planDetails.trial_period > 0) {
+  //     trialText = `${planDetails.trial_period} DAYS TRIAL`;
+  //   } else {
+  //     trialText = 'SUBSCRIBE NOW';
+  //   }
+  // }
 
   const handleSubmit = async (e:any) => {
     e.preventDefault();
@@ -226,7 +233,7 @@ const SignUp = () => {
   // Show loading state while fetching plan details
   if (planLoading) {
     return (
-      <Flex style={{ height: "70vh", justifyContent: "center", alignItems: "center" }}>
+      <Flex className={styles.loader}>
         <div>Loading plan details...</div>
       </Flex>
     );
@@ -235,7 +242,7 @@ const SignUp = () => {
   // Show error message with login button if plan is not valid
   if (!isPlanValid) {
     return (
-      <Flex style={{ height: "70vh", justifyContent: "center", alignItems: "center", paddingTop: "40px" }}>
+      <Flex className={styles.loader}>
         <Space direction="vertical" size="large" className={styles.side}>
           <Space direction="vertical" size="small" className={styles.main}>
             <img src={image_path} alt="logo" className={styles.logo} />
@@ -250,7 +257,7 @@ const SignUp = () => {
               style={{ marginBottom: "20px" }}
             />
             
-            <Link to={path + "/auth/signin"} style={{ width: '100%', display: 'block', textAlign: 'center' }}>
+            <Link to={path + "/auth/signin"}  className={styles.link} >
               <button className={styles.submitbutton}>
                 GO TO LOGIN
               </button>
@@ -262,13 +269,37 @@ const SignUp = () => {
   }
 
   return (
-    <Flex style={{ height: "70vh", justifyContent: "center", alignItems: "center", paddingTop: "40px" }}>
+    <Flex className={styles.loader}>
       <Space direction="vertical" size="large" className={styles.side}>
         <Space direction="vertical" size="small" className={styles.main}>
           <img src={image_path} alt="logo" className={styles.logo} />
           <p className={styles.leading}>
             Plan Selected: <span><strong>{planDetails.planCode}:</strong> ${planDetails.planPrice.toFixed(2)}</span>
           </p>
+          
+          {/* Trial Benefits Section */}
+          <div className={styles.trialBenefits}>
+            <div className={styles.trialBenefitsDiv}>
+              <Text strong className={styles.trialBenefitsText}>
+              • Free 14-day trial.
+              </Text>
+            </div>
+            <div  className={styles.trialBenefitsDiv}>
+              <Text strong className={styles.trialBenefitsText}>
+                • No credit card required during trial.
+              </Text>
+            </div>
+            <div  className={styles.trialBenefitsDiv}>
+              <Text strong className={styles.trialBenefitsText}>
+                • Cancel anytime, No contracts.
+              </Text>
+            </div>
+            <div className={styles.trialBenefitsDiv}>
+              <Text strong className={styles.trialBenefitsText}>
+                • Minimum  5 licenses required.
+              </Text>
+            </div>
+          </div>
         </Space>
 
         <form onSubmit={handleSubmit} className="w-full">
@@ -292,7 +323,7 @@ const SignUp = () => {
               status={errors.licenses ? 'error' : ''}
               style={{ width: '100%' }}
             />
-            <Text type="secondary">Minimum 5 licenses required.</Text>
+            {/* <Text type="danger">Minimum 5 licenses required.</Text> */}
             {errors.licenses && (
               <p className={styles.error}>{errors.licenses}</p>
             )}

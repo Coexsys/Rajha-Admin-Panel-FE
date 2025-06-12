@@ -99,7 +99,10 @@ const Plans: React.FC = () => {
       const plansData = response.data || [];
       
       // Filter out plans that are not active
-      const activePlans = plansData.filter((plan: Plan) => plan.status === 'active');
+      const activePlans = (Object.values(plansData) as Plan[]).filter(
+        (plan: Plan) => plan.status === 'active'
+      );
+      
       setPlans(activePlans);
       setLoading(false);
     } catch (error) {

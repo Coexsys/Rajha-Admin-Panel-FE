@@ -40,7 +40,33 @@
   background-color: #cccccc;
 }
 
-.error{
-  color:red;
+.error {
+  color: red;
   font-size: x-small;
+}
+
+.loader {
+  min-height: 100vh;
+  justify-content: center;
+  align-items: center;
+   padding-top: 40px;
+}
+.link{
+  width: "100%";
+   display: 'block';
+   text-align: 'center' 
+}
+.trialBenefits{
+  background-color: #f8f9fa;
+  padding-left: 15px;
+  border-radius: 8px;
+  border: 1px solid #e9ecef,
+}
+.trialBenefitsDiv{
+  /* margin-bottom: 2px; */
+  /* margin-top: 2px; */
+}
+.trialBenefitsText{
+  color: #007bff;
+   font-size: 14px;
 }

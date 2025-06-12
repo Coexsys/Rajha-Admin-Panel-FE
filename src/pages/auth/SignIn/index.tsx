@@ -46,6 +46,16 @@ const SignIn = () => {
   const image_path = path + "/images/header_logo.jpg";
   const baseURL = process.env.REACT_APP_API_BASE_URL || '';
 
+  // Function to check if error message indicates trial-related issues
+  const checkTrialError = (errorMessage: string) => {
+    const trialMessages = [
+      "Valid credit card information is required.",
+      "You have 1 day remaining in your trial.",
+      "Your Subscription had been Trial Expired."
+    ];
+    
+    return trialMessages.some(msg => errorMessage.includes(msg));
+  };
 
   // Upgrade subscription function
   const handleUpgradeSubscription = async () => {
@@ -65,7 +75,7 @@ const SignIn = () => {
         const hostedPageUrl = response.data.hostedpage_url;
 
         if (hostedPageUrl) {
-          window.open(hostedPageUrl);
+          window.location.href = hostedPageUrl;
         } else {
           message.success('Subscription upgraded successfully');
           setProfile(response.data.user);
@@ -74,6 +84,7 @@ const SignIn = () => {
             ...prev,
             other: "",
             isTrialExpired: false,
+            isTrialPeriodExpired: false,
           }));
         }
       } else {
@@ -117,13 +128,16 @@ const SignIn = () => {
           [error.target]: error.message,
         });
       } else {
+        const errorMessage = error.message || error.error || '';
+        const isTrialError = checkTrialError(errorMessage);
+        
         setError({
           email: "",
           password: "",
-          other: error.message,
+          other: errorMessage,
           otp: "",
-          isTrialExpired: false,
-          isTrialPeriodExpired: false,
+          isTrialExpired: isTrialError,
+          isTrialPeriodExpired: isTrialError,
         });
       }
     } finally {
@@ -154,7 +168,7 @@ const SignIn = () => {
       setCurrentProject(result.projects[0]);
       setProjects(result.projects);
       setOwners(result.owners);
-      if (result.user.trial_remaining_days === 0) {
+      if (result.user?.trial_remaining_days === 1 && result.user?.hasCard == false) {
         <TrialUpdate />
       }
     } catch (error: any) {
@@ -166,18 +180,16 @@ const SignIn = () => {
           isTrialPeriodExpired: false,
         }));
       } else {
-        let errorMessage = error.error || '';
+        let errorMessage = error.error || error.message || '';
         console.log(errorMessage);
 
-        const isTrialExpired = errorMessage.includes("Valid credit card information is required");
-        const isTrialPeriodExpired = errorMessage.includes("Your 14 days trial has expired");
-        // const finalErrorMessage = error.error ? (error.error + " ") : '';
+        const isTrialError = checkTrialError(errorMessage);
 
         setError(prev => ({
           ...prev,
           other: errorMessage,
-          isTrialExpired,
-          isTrialPeriodExpired,
+          isTrialExpired: isTrialError,
+          isTrialPeriodExpired: isTrialError,
         }));
       }
     } finally {
@@ -201,10 +213,10 @@ const SignIn = () => {
       setResetLoading(false);
     }
   };
+
   const handleLoginPageClick = () => {
     navigate(`${path}/auth/signin`);
   };
-
 
   const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const { name, value } = e.target;
@@ -217,51 +229,43 @@ const SignIn = () => {
   // Component to render error messages
   const renderErrorMessage = () => {
     if (!error.other) return null;
+    
     // Check if this is a trial-related error
-    const isTrialError = error.isTrialExpired || error.isTrialPeriodExpired;
+    const isTrialError = error.isTrialExpired || error.isTrialPeriodExpired || checkTrialError(error.other);
+    
     if (isTrialError) {
       // Special styling for trial-related errors
       return (
         <div>
-          <div style={{
-            backgroundColor: 'ghostwhite',
-            color: 'red',
-            marginBottom: '24px',
-            padding: '12px 16px',
-            border: '1px solid #f5f5f5',
-            borderRadius: '4px'
-          }}>
+          <div className={styles.trialErrors}>
             {error.other}
-            {(error.isTrialExpired || error.isTrialPeriodExpired) && (
-              <div style={{ marginTop: '4px' }}>
-                Please{' '}
-                <button
-                  onClick={handleUpgradeSubscription}
-                  disabled={upgradeLoading}
-                  style={{
-                    color: 'white',
+            <div style={{ marginTop: '8px' }}>
+              Please{' '}
+              <button
+                onClick={handleUpgradeSubscription}
+                disabled={upgradeLoading}
+                style={{
+                  color: 'white',
                     background: 'gold',
                     border: 'none',
                     cursor: upgradeLoading ? 'not-allowed' : 'pointer',
                     padding: '2px 4px',
                     borderRadius: '4px',
                     fontWeight: 'bold',
-                    // textDecoration: 'underline'
-                  }}
-                >
-                  {upgradeLoading ? 'Updating...' : 'Update Card Details'}
-                </button>{' '}
-                of your subscription to continue login into Coexys Project Cloud.
-              </div>
-            )}
+                }}
+              >
+                {upgradeLoading ? 'Updating...' : 'Update Card Details'}
+              </button>{' '}
+              of your subscription to continue using Coexys Project Cloud.
+            </div>
           </div>
           <Link to={`${path}`} className="mb-2 text-center text-primary">
             Click here to login page
           </Link>
         </div>
-
       );
     }
+    
     // Default styling for all other errors
     return (
       <div>
@@ -272,15 +276,11 @@ const SignIn = () => {
           Click here to login page
         </Link>
       </div>
-
     );
-
-
-
   };
 
   // Check if trial-related errors are present
-  const hasTrialError = error.isTrialExpired || error.isTrialPeriodExpired;
+  const hasTrialError = error.isTrialExpired || error.isTrialPeriodExpired || (error.other && checkTrialError(error.other));
 
   return (
     <div className="d-flex flex-column justify-center items-center h-screen">
@@ -331,9 +331,12 @@ const SignIn = () => {
 
             {renderErrorMessage()}
 
-            <Button type="submit" disabled={loading} block>
-              {loading ? 'Signing in...' : 'Sign in'}
-            </Button>
+            {/* Hide Sign in button if there's any error */}
+            {!error.other && (
+              <Button type="submit" disabled={loading} block>
+                {loading ? 'Signing in...' : 'Sign in'}
+              </Button>
+            )}
           </form>
         ) : (
           <form onSubmit={handleOTPVerify}>
@@ -350,8 +353,8 @@ const SignIn = () => {
 
             {renderErrorMessage()}
 
-            {/* Only show OTP buttons when there are no trial-related errors */}
-            {!error.other && !hasTrialError && (
+            {/* Only show OTP buttons when there are no errors at all */}
+            {!error.other && (
               <>
                 <Button type="submit" disabled={loading} className="mb-4" block>
                   {loading ? 'Verifying OTP...' : 'Verify OTP'}
@@ -369,10 +372,14 @@ const SignIn = () => {
         <Link to={`${path}/auth/reset-password`} className="mb-2 text-center text-primary">
           Password Help
         </Link>
-        <span> | </span>
-        <Link to={`${path}/auth/promotion-signup`} className="mb-2 text-center text-primary">
-          Promotion Space
-        </Link>
+        {process.env.REACT_APP_ENV === "development" && (
+          <>
+            <span> | </span>
+            <Link to={`${path}/auth/promotion-signup`} className="mb-2 text-center text-primary">
+              Promotion Space
+            </Link>
+          </>
+        )}
       </p>
 
       <p className="text-secondary">
