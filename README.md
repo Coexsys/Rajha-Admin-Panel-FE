@@ -1,25 +1,38 @@
-<<<<<<< HEAD
-# Cxspsa
+<b>UI Updates for Plan Selection and Trial Activation Form</b><br><br>
 
-### Tech Stacks
+<b>Changes Implemented:</b><br><br>
 
-- React18
-- Antd
-- Syncfusion
+<b>1. Plan Title Update</b><br>
+- Removed plan price from the plan display.<br>
+- Updated text to:<br>
+&nbsp;&nbsp;&nbsp;&nbsp;<i>$10.00 Priced at Per user / month, Billed Yearly</i><br>
+- Changed plan name from <b>"PM-YEARLY"</b> to a more meaningful label:<br>
+&nbsp;&nbsp;&nbsp;&nbsp;<i>"Project Cloud Yearly Plan"</i><br>
+&nbsp;&nbsp;&nbsp;&nbsp;(<i>Change applied via Zoho test server plan settings</i>)<br><br>
 
-### Project Setup
+<b>2. License Requirement Text Update</b><br>
+- Rephrased the line:<br>
+&nbsp;&nbsp;&nbsp;&nbsp;<i>"Minimum 5 licenses required."</i><br>
+- To:<br>
+&nbsp;&nbsp;&nbsp;&nbsp;<i>"Minimum 5 licenses required at the time of upgrade."</i><br><br>
 
-1. Install Packages
+<b>3. License Input Field Logic</b><br>
+- <b>Removed</b> the visible line about minimum license count (field level).<br>
+- <b>Kept</b> license input for pricing purposes only.<br>
+- Ensured that minimum license validation will only apply <b>during upgrade</b> phase, not during trial.<br><br>
 
-```
-npm i
-```
+<b>4. Price Calculation Display</b><br>
+- Updated price label to reflect dynamic total based on license count.<br>
+- Total Price is calculated as:<br>
+&nbsp;&nbsp;&nbsp;&nbsp;<code>total_price = number_of_licenses * plan_price </code><br>
+- Example: 5 licenses × plan_price = <b>$60.00</b><br><br>
 
-2. Run Project
+<b>5. Activate Button Styling</b><br>
+- Updated "Activate Trial" button text to be displayed in <b><i>bold white font</i></b> for better visibility.<br>
+- Button label remains: <b>ACTIVATE TRIAL</b><br><br>
 
-```
-npm run dev
-```
-=======
-# Admin-Panel-Frontend-Final-Release-2024-KaverN
->>>>>>> fcfd6d1abd261cd71d301cf90cac4ab600b99bae
+<b>Summary:</b><br>
+- Clearer pricing display.<br>
+- Better plan naming.<br>
+- Improved UX by applying minimum license rule only where relevant.<br>
+- Cleaner and more user-friendly call to action.<br>
