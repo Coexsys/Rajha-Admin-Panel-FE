@@ -218,9 +218,9 @@ const TrialUpdate: React.FC = () => {
         title="Upgrade Your Plan"
         open={isModalVisible}
         confirmLoading={isLoading}
-        closable={profile?.trial_remaining_days !== 1 && profile?.hasCard == true} // Make it closable only if days are not zero
+        closable={profile?.trial_remaining_days !== 1 || profile?.hasCard == true} // Make it closable only if days are not zero
         onCancel={() => {
-          if (profile?.trial_remaining_days !== 1 && profile?.hasCard == true) {
+          if (profile?.trial_remaining_days !== 1 || profile?.hasCard == true) {
             setIsModalVisible(false);
             // setErrors({ cardNumber: "", expiryDate: "", cvv: "" }); 
           }
