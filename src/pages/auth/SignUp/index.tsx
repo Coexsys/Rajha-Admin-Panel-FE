@@ -36,6 +36,9 @@ const SignUp = () => {
   const [loading, setLoading] = useState(false);
   const [planLoading, setPlanLoading] = useState(true);
   const [isPlanValid, setIsPlanValid] = useState(true);
+  const [displayPlanName, setDisplayPlanName] = useState("");
+  const [displayinterval, setDisplayinterval] = useState("");
+  const [intervalPerUser, setIntervalPerUser] = useState("");
   const plan_id = query.get('plan_id');
   const [planDetails, setPlanDetails] = useState({
     planCode: '',
@@ -71,6 +74,17 @@ const SignUp = () => {
           throw new Error('Selected plan not found');
         }
         
+        // Update plan display name for better readability
+        if (selectedPlan.interval_unit == 'months') {
+          setDisplayPlanName('Project Cloud Monthly Plan');
+          setDisplayinterval('Monthly');
+          setIntervalPerUser('month');
+        }else {
+          setDisplayPlanName('Project Cloud Yearly Plan');
+          setDisplayinterval('Yearly');
+          setIntervalPerUser('year')
+        }
+        
         setPlanDetails({
           planCode: selectedPlan.plan_code,
           planPrice: parseFloat(selectedPlan.recurring_price),
@@ -79,7 +93,7 @@ const SignUp = () => {
         });
         
         // Calculate initial total price
-        setTotalPrice(parseFloat(selectedPlan.recurring_price) * formData.licenses);
+        setTotalPrice(parseFloat(selectedPlan.recurring_price) * formData.licenses); 
       } catch (error) {
         setErrors(prev => ({
           ...prev,
@@ -129,7 +143,7 @@ const SignUp = () => {
 
     // Licenses validation
     if (formData.licenses < 5) {
-      newErrors.licenses = 'Minimum 5 licenses required';
+      newErrors.licenses = 'Minimum 5 licenses required at the time of upgrade';
     }
 
     setErrors(newErrors);
@@ -164,23 +178,10 @@ const SignUp = () => {
   
   let trialText = '';
   if (loading) {
-    trialText = `Activating TRIAL`;
+    trialText = `Activating`;
   } else {
-    trialText = 'ACTIVATE TRIAL';
+    trialText = 'Activate Trival';
   } 
-
-  //   if (planDetails.trial_period > 0) {
-  //     trialText = `Activating ${planDetails.trial_period} DAYS TRIAL`;
-  //   } else {
-  //     trialText = 'SUBSCRIBING';
-  //   }
-  // } else {
-  //   if (planDetails.trial_period > 0) {
-  //     trialText = `${planDetails.trial_period} DAYS TRIAL`;
-  //   } else {
-  //     trialText = 'SUBSCRIBE NOW';
-  //   }
-  // }
 
   const handleSubmit = async (e:any) => {
     e.preventDefault();
@@ -274,7 +275,7 @@ const SignUp = () => {
         <Space direction="vertical" size="small" className={styles.main}>
           <img src={image_path} alt="logo" className={styles.logo} />
           <p className={styles.leading}>
-            Plan Selected: <span><strong>{planDetails.planCode}:</strong> ${planDetails.planPrice.toFixed(2)}</span>
+            Plan Selected: <span><strong>{displayPlanName}:</strong> ${planDetails.planPrice.toFixed(2)} Priced at Per user / {intervalPerUser}, Billed {displayinterval}</span>
           </p>
           
           {/* Trial Benefits Section */}
@@ -296,7 +297,7 @@ const SignUp = () => {
             </div>
             <div className={styles.trialBenefitsDiv}>
               <Text strong className={styles.trialBenefitsText}>
-                • Minimum  5 licenses required.
+                • Minimum 5 licenses required at the time of upgrade.
               </Text>
             </div>
           </div>
@@ -312,27 +313,13 @@ const SignUp = () => {
               onClose={() => setErrors(prev => ({ ...prev, general: '' }))}
             />
           )}
-          <Space direction="vertical" size="small" className={styles.main}>
-            <p className={styles.leading}>Number of Licenses</p>
-            <InputNumber
-              min={5}
-              max={100}
-              size="large"
-              value={formData.licenses}
-              onChange={handleLicensesChange}
-              status={errors.licenses ? 'error' : ''}
-              style={{ width: '100%' }}
-            />
-            {/* <Text type="danger">Minimum 5 licenses required.</Text> */}
-            {errors.licenses && (
-              <p className={styles.error}>{errors.licenses}</p>
-            )}
-          </Space>
-          <Space direction="vertical" size="small" className={styles.main}>
+          
+          {/* <Space direction="vertical" size="small" className={styles.main}>
             <p className={styles.leading}>
               <strong>Total Price: ${totalPrice.toFixed(2)}</strong>
             </p>
-          </Space>
+          </Space> */}
+          
           <Space direction="vertical" size="small" className={styles.main}>
             <p className={styles.leading}>Email</p>
             <Input
@@ -381,6 +368,7 @@ const SignUp = () => {
             type="submit"
             className={styles.submitbutton}
             disabled={loading}
+            style={{ fontWeight: 'bold', color: 'white' }}
           >
             {trialText}
           </button>
