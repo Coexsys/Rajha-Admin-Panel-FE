@@ -180,7 +180,7 @@ const SignUp = () => {
   if (loading) {
     trialText = `Activating`;
   } else {
-    trialText = 'Activate Trival';
+    trialText = 'Activate Trial';
   } 
 
   const handleSubmit = async (e:any) => {
