@@ -3,11 +3,11 @@
 <b>Changes Implemented:</b><br><br>
 
 <b>1. Plan Title Update</b><br>
-- Removed plan price from the plan display.<br>
+- Removed "$120.00" from the plan display.<br>
 - Updated text to:<br>
 &nbsp;&nbsp;&nbsp;&nbsp;<i>$10.00 Priced at Per user / month, Billed Yearly</i><br>
 - Changed plan name from <b>"PM-YEARLY"</b> to a more meaningful label:<br>
-&nbsp;&nbsp;&nbsp;&nbsp;<i>"Project Cloud Yearly Plan"</i><br>
+&nbsp;&nbsp;&nbsp;&nbsp;<i>"Project Cloud - Yearly Subscription"</i><br>
 &nbsp;&nbsp;&nbsp;&nbsp;(<i>Change applied via Zoho test server plan settings</i>)<br><br>
 
 <b>2. License Requirement Text Update</b><br>
@@ -24,8 +24,8 @@
 <b>4. Price Calculation Display</b><br>
 - Updated price label to reflect dynamic total based on license count.<br>
 - Total Price is calculated as:<br>
-&nbsp;&nbsp;&nbsp;&nbsp;<code>total_price = number_of_licenses * plan_price </code><br>
-- Example: 5 licenses × plan_price = <b>$60.00</b><br><br>
+&nbsp;&nbsp;&nbsp;&nbsp;<code>total_price = number_of_licenses * 10 * 12</code><br>
+- Example: 5 licenses × $10/month × 12 months = <b>$600.00</b><br><br>
 
 <b>5. Activate Button Styling</b><br>
 - Updated "Activate Trial" button text to be displayed in <b><i>bold white font</i></b> for better visibility.<br>
