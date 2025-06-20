@@ -21,27 +21,20 @@ const TrialUpdate: React.FC = () => {
   const [isModalVisible, setIsModalVisible] = useState<boolean>(false);
   const [isLoading, setIsLoading] = useState(false);
 
-  // const [cardDetails, setCardDetails] = useState<CardDetails>({
-  //   cardNumber: "",
-  //   expiryDate: "",
-  //   cvv: "",
-  // });
-
-  // const [errors, setErrors] = useState({
-  //   cardNumber: "",
-  //   expiryDate: "",
-  //   cvv: "",
-  // });
-
   // Ensure the component only renders for trial users
   useEffect(() => {
-    if (profile?.trial_remaining_days === 1 && profile?.hasCard == false) {
+    console.log(profile?.hasCard === false && profile?.is_trial === true)
+    if (profile?.hasCard === false && profile?.is_trial === true) {
       setIsModalVisible(true);
     }
   }, [profile]);
-  if (!profile?.is_trial) {
+  if (profile?.hasCard === true) {
     return null;
+    
   }
+  // if (!profile?.is_trial) {
+  //   return null;
+  // }
 
   const showModal = (): void => {
     setIsModalVisible(true);
