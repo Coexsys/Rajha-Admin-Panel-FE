@@ -1051,7 +1051,7 @@ const DashboardTab: React.FC = () => {
             ) : (
               <Title level={5}>
                 Your account has been upgraded, your payment will be processed at the end of the trial period.
-                Trial remaining days: {profile?.trial_remaining_days ?? 'N/A'} days
+                Trial remaining days: {profile?.trial_remaining_days ?? 'N/A'} day(s)
               </Title>
             )}
           </Space>

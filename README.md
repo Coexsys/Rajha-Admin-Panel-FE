@@ -13,7 +13,7 @@
 <p>
   <strong>Condition:</strong> <code>profile.is_trial === true</code> and <code>profile.hasCard === true</code><br />
   <strong>Message:</strong><br />
-  <em>Your account has been upgraded, your payment will be processed at the end of the trial period. Trial remaining days: <code>x days</code></em><br />
+  <em>Your account has been upgraded, your payment will be processed at the end of the trial period. Trial remaining days: <code>x day(s)</code></em><br />
   Replace <code>x</code> with the actual number of days remaining in the trial.
 </p>
 
