@@ -1,11 +1,11 @@
-import { useContext, useState } from "react";
+import { useContext, useState, useEffect } from "react";
 import { Link } from "react-router-dom";
 import { Card, Button, Input } from "../../../components/common";
 import { Checkbox, message } from 'antd';
 import { GlobalContext } from "../../../lib/context";
 import { IconMail, IconLock, IconShieldLock } from "@tabler/icons-react";
 import request from "../../../utils/request";
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useLocation } from 'react-router-dom';
 import axios from 'axios';
 import styles from "./styles.module.css";
 import { TrialUpdate } from "../../../components/header";
@@ -23,6 +23,7 @@ const SignIn = () => {
   const { setAuth, setCurrentProject, setProjects, setProfile, setOwners } =
     useContext(GlobalContext);
   const navigate = useNavigate();
+  const location = useLocation();
   const [error, setError] = useState<FieldType>({
     email: "",
     password: "",
@@ -45,6 +46,24 @@ const SignIn = () => {
   const path = `${process.env.REACT_APP_BASE_URL || ""}`;
   const image_path = path + "/images/header_logo.jpg";
   const baseURL = process.env.REACT_APP_API_BASE_URL || '';
+
+  // Check for hostedpage_id in URL on component mount
+  useEffect(() => {
+    const urlParams = new URLSearchParams(location.search);
+    const hostedPageId = urlParams.get('hostedpage_id');
+     if (hostedPageId) {
+          message.success({
+            content: "Thank you for upgrading your trial. Your subscription details have been updated and an email has been sent. Please sign in again using your credentials below",
+            duration: 5, // Show for 5 seconds
+          });
+    
+          // Optional: Clean up the URL by removing the parameter after showing the message
+          setTimeout(() => {
+            const newUrl = window.location.pathname;
+            window.history.replaceState({}, document.title, newUrl);
+          }, 100); // Small delay to ensure message is shown first
+        }
+  }, [location.search]);
 
   // Function to check if error message indicates trial-related issues
   const checkTrialError = (errorMessage: string) => {
@@ -251,8 +270,9 @@ const SignIn = () => {
                 onClick={handleUpgradeSubscription}
                 disabled={upgradeLoading}
                 style={{
-                  color: 'white',
-                    background: 'gold',
+                  textDecoration: 'underline',
+                  color: '#066fd1',
+                    background: 'inherit',
                     border: 'none',
                     cursor: upgradeLoading ? 'not-allowed' : 'pointer',
                     padding: '2px 4px',
@@ -260,7 +280,7 @@ const SignIn = () => {
                     fontWeight: 'bold',
                 }}
               >
-                {upgradeLoading ? 'Updating...' : 'Update Card Details'}
+                {upgradeLoading ? 'Updating...' : 'Upgrade your Subscription'}
               </button>{' '}
               of your subscription to continue using Coexys Project Cloud.
             </div>

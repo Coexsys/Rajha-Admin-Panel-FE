@@ -922,8 +922,8 @@ const DashboardTab: React.FC = () => {
       if (response.ok && result.success) {
         // Show success message if the operation was successful
         if (result.redirect_url) {
-          window.open(result.redirect_url, '_blank');
-          // message.success(result.message || "Subscription updated successfully!");
+          // window.open(result.redirect_url, '_blank');
+          message.success(result.message || "Subscription updated successfully!");
         }
       } else {
         // Show error message from the API if available

@@ -21,6 +21,25 @@ const TrialUpdate: React.FC = () => {
   const [isModalVisible, setIsModalVisible] = useState<boolean>(false);
   const [isLoading, setIsLoading] = useState(false);
 
+  useEffect(() => {
+    const urlParams = new URLSearchParams(window.location.search);
+    const hostedPageId = urlParams.get('hostedpage_id');
+    
+    if (hostedPageId) {
+      const messageInstance = message.success({
+        content: "Thank you for upgrading your trial. Your subscription details have been updated and an email has been sent.",
+        duration: 5, // Show for 5 seconds
+      });
+
+      // Optional: Clean up the URL by removing the parameter after showing the message
+      setTimeout(() => {
+        const newUrl = window.location.pathname;
+        window.history.replaceState({}, document.title, newUrl);
+      }, 100); // Small delay to ensure message is shown first
+    }
+  }, []);
+
+
   // Ensure the component only renders for trial users
   useEffect(() => {
     console.log(profile?.hasCard === false && profile?.is_trial === true)
@@ -62,8 +81,8 @@ const TrialUpdate: React.FC = () => {
 
           if (hostedPageUrl) {
             // Redirect to the hosted page URL
-            // window.location.href = hostedPageUrl;
-            window.open(hostedPageUrl, '_blank');
+            window.location.href = hostedPageUrl;
+            // window.open(hostedPageUrl, '_blank');
           } else {
             // If no hosted page URL, handle success normally
             message.success('Subscription upgraded successfully');
