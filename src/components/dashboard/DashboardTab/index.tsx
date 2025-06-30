@@ -1042,10 +1042,25 @@ const DashboardTab: React.FC = () => {
             </Row>
           </Space>
           <Space direction="vertical" size="small" className={styles.main + ' ' + styles.spaceItem}>
+            {profile?.is_trial === false ? (
+              <Tabs defaultActiveKey="1" items={items} onChange={onChange} />
+            ) : profile?.hasCard === false ? (
+              <Title level={5}>
+                You are in a trial period, click the Upgrade button to purchase a license
+              </Title>
+            ) : (
+              <Title level={5}>
+                Your account has been upgraded, your payment will be processed at the end of the trial period.
+                Trial remaining days: {profile?.trial_remaining_days ?? 'N/A'} day(s)
+              </Title>
+            )}
+          </Space>
+
+          {/* <Space direction="vertical" size="small" className={styles.main + ' ' + styles.spaceItem}>
             {profile.is_trial === false ? (
               <Tabs defaultActiveKey="1" items={items} onChange={onChange} />
             ) : (<Title level={5}>You are in a trial period, click the Upgrade button to purchase a license</Title>)}
-          </Space>
+          </Space> */}
           <Row style={{ paddingLeft: '20px' }} className={styles.main + ' ' + styles.spaceItem}>
             <Col span={24}>
               <Title level={4}>Plan Selected: {planDetails.Name} </Title>

@@ -168,9 +168,15 @@ const SignIn = () => {
       setCurrentProject(result.projects[0]);
       setProjects(result.projects);
       setOwners(result.owners);
-      if (result.user?.trial_remaining_days === 1 && result.user?.hasCard == false) {
-        <TrialUpdate />
+      console.log(result.user?.hasCard === false && result.user?.is_trial === true)
+      if (result.user?.hasCard === false) {
+        if (result.user?.is_trial === true) {
+          <TrialUpdate/>
+        }
       }
+      // if (result.user?.hasCard === false && result.user?.is_trial === true) {
+      //   <TrialUpdate />
+      // }
     } catch (error: any) {
       if (error.target && error.target.trim() !== "") {
         setError(prev => ({

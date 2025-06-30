@@ -83,8 +83,11 @@ export const GlobalContextProvider = ({ children }: GlobalContextProps) => {
             setProjects(result.projects);
             setCurrentProject(result.projects[0]);
             setOwners(result.owners);
-            if (profile?.trial_remaining_days === 1 && profile?.hasCard == false) {
-              <TrialUpdate/>
+            console.log(result.user.hasCard)
+            if (result.user?.hasCard === false) {
+              if (result.user?.is_trial === true) {
+                <TrialUpdate/>
+              }
             }
           } else {
             setAuth(false);
