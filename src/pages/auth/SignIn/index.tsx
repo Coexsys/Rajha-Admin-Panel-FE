@@ -410,7 +410,7 @@ const SignIn = () => {
 
       <p className="text-secondary">
         Don't have account?{" "}
-        <Link to={`${path}/auth/plans`} className="text-primary">
+        <Link to={"https://www.coexsys.com/pricing-2/"} className="text-primary">
           Create an Account
         </Link>
       </p>

@@ -212,7 +212,10 @@ const ManageSubscriptionsTab = () => {
   function toggleTemplate(props: any): any {
    
     // Hide the button if the user ID matches the authenticated user's ID
-    if (props.id === profile.id && profile.user_role == "Admin" || props.user_status == "Inactive") {
+    if (props.id === profile.id && profile.user_role == "Admin" ) {
+      return <div style={{ display: 'content' }} ><Tooltip title="Can't Assign License on his own"><Button onClick={() => handleViewDetails(props.id)} disabled><SolutionOutlined style={{ fontSize: '16px', marginLeft: '10px', color: '#bfbfbf' }} /></Button></Tooltip></div>;
+    }
+    if (props.user_status == "Inactive") {
       return null; // return nothing to hide the button
     }
     return <div style={{ display: 'content' }} ><Button onClick={() => handleViewDetails(props.id)}><SolutionOutlined style={{ fontSize: '16px', marginLeft: '10px', color: '#1677ff' }} /></Button></div>;
