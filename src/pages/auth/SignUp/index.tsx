@@ -220,7 +220,7 @@ const SignUp = () => {
         licenses: formData.licenses
       });
       
-      navigate(path + `/auth/signup-confirmation`);
+      window.location.href = 'https://www.coexsys.com/signup-confirmation';
     } catch (error) {
       if (axios.isAxiosError(error) && error.response) {
         const serverErrors = error.response.data;
@@ -393,6 +393,21 @@ const SignUp = () => {
           >
             {trialText}
           </button>
+          {/* Change Plan Link */}
+          <Space direction="vertical" size="small" className={styles.main} style={{ textAlign: 'center', marginTop: '15px' }}>
+            <a 
+              href="https://www.coexsys.com/pricing-2/" 
+              // target="_blank" 
+              rel="noopener noreferrer"
+              style={{ 
+                color: '#1890ff', 
+                textDecoration: 'underline',
+                fontSize: '14px'
+              }}
+            >
+              Select a different plan
+            </a>
+          </Space>
         </form>
       </Space>
     </Flex>
