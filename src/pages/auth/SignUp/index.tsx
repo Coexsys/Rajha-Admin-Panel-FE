@@ -377,7 +377,7 @@ const SignUp = () => {
               onChange={handleInputChange}
             >
               <span className="text-sm">
-                I agree to the <a href="https://help.coexsys.com/coexsys-terms-of-use/" target="_blank" rel="noopener noreferrer">Terms of Use</a>
+                I agree to the <a href="https://www.coexsys.com/terms-of-use-2/" target="_blank" rel="noopener noreferrer">Terms of Use</a>
               </span>
             </Checkbox>
             {errors.acceptTerms && (

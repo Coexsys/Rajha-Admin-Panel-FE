@@ -16,6 +16,7 @@ import SignUp from "./pages/auth/SignUp";
 import Zoho from "./pages/auth/Zoho";
 import Plans from "./pages/auth/Plans";
 import SignupConfirmation from "./pages/auth/SignupConfirmation";
+import UsersList from "./pages/UserList"
 import OTP from "./pages/auth/OTP";
 import SignInHelp from "./pages/auth/SignInHelp";
 import ForgotPassword from "./pages/auth/ForgotPassword";
@@ -54,6 +55,7 @@ function App() {
           children: [
             { path: "", element: <Navigate to="dashboard" replace /> },
             { path: "dashboard", element: <Dashboard /> },
+            { path: "users_list", element: <UsersList /> },
             // { path: "navigation", element: <Navigation /> },
             // { path: "collaboration", element: <Collaboration /> },
             // { path: "requirements", element: <Requirements /> },

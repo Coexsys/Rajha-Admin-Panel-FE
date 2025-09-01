@@ -6,8 +6,60 @@ import React, { useEffect, useState, useRef, useMemo, useContext } from 'react';
 import axios from 'axios';
 import { useSearchParams } from "react-router-dom";
 import { GlobalContext } from "../../../lib/context";
+// Add Intro.js imports
+import introJs from 'intro.js';
+import 'intro.js/introjs.css';
 
-
+// Add custom styles for intro.js (you can put this in your CSS file)
+const introStyles = `
+  .introjs-tooltip {
+    border-radius: 8px;
+    box-shadow: 0 4px 15px rgba(0, 0, 0, 0.2);
+    background: #ffffff;
+    border: 1px solid #e8e8e8;
+  }
+  
+  .introjs-tooltiptext {
+    font-size: 14px;
+    line-height: 1.5;
+    color: #333;
+  }
+  
+  .introjs-button {
+    background: #1890ff;
+    color: white;
+    border: none;
+    padding: 8px 16px;
+    border-radius: 4px;
+    font-size: 12px;
+    margin: 0 4px;
+    cursor: pointer;
+    transition: background 0.3s;
+  }
+  
+  .introjs-button:hover {
+    background: #40a9ff;
+  }
+  
+  .introjs-skipbutton {
+    background: #f0f0f0;
+    color: #666;
+    font-size: 10px;
+  }
+  
+  .introjs-skipbutton:hover {
+    background: #d9d9d9;
+  }
+  
+  .introjs-prevbutton {
+    background: #f0f0f0;
+    color: #666;
+  }
+  
+  .introjs-prevbutton:hover {
+    background: #d9d9d9;
+  }
+`;
 
 // const token = localStorage.getItem('cxspsa') || '';
 const useAuth = () => {
@@ -34,7 +86,6 @@ const useAuth = () => {
   return { token, isLoading };
 };
 
-
 interface LicenseData {
   total_licenses: number;
   plan_name: string;
@@ -43,15 +94,14 @@ interface LicenseData {
   licenses_used: number;
   subscription_id: string;
   licenses_to_remove: number;
-
 }
-// Define the structure of the license response
+
 interface LicenseResponse {
   total_licenses: number;
   licenses_available: number;
   licenses_used: number;
   plan_data: {
-    years: LicenseData; // Extracting years as PlanData
+    years: LicenseData;
     months: LicenseData;
   };
 }
@@ -67,6 +117,7 @@ interface Subscription {
 interface LicenseMap {
   [key: string]: LicenseData;
 }
+
 interface ZohoPlan {
   key: string;
   name: string;
@@ -80,19 +131,30 @@ interface ZohoPlan {
   licenses_used: number;
   total_licenses: number;
 }
+
 interface PlansResponse {
   plans: ZohoPlan[];
 }
 
-// Define a new interface that includes the subscription IDs
 interface OrganizedPlan extends ZohoPlan {
-  subscriptionId?: string; // Optional number since some plans might not have a subscription
+  subscriptionId?: string;
 }
 
 const DashboardTab: React.FC = () => {
+  // Add intro.js style injection
+  useEffect(() => {
+    const styleElement = document.createElement('style');
+    styleElement.innerHTML = introStyles;
+    document.head.appendChild(styleElement);
+    
+    return () => {
+      document.head.removeChild(styleElement);
+    };
+  }, []);
+
   // Use the auth hook
   const { token, isLoading: authLoading } = useAuth();
-  const hasFetchedData = useRef(false); // useRef persists across re-renders
+  const hasFetchedData = useRef(false);
   const [licenses, setLicenses] = useState<LicenseData[]>([]);
   const [subscriptions, setSubscriptions] = useState<LicenseData[]>([]);
   const [totalLicenses, setTotalLicenses] = useState(0);
@@ -112,17 +174,88 @@ const DashboardTab: React.FC = () => {
   const [form] = Form.useForm();
   const [monthlyPlans, setMonthlyPlans] = useState<OrganizedPlan[]>([]);
   const [yearlyPlans, setYearlyPlans] = useState<OrganizedPlan[]>([]);
-
   const [monthlyLicensePlans, setMonthlyLicensePlans] = useState<LicenseData[]>([]);
   const [yearlyLicensePlans, setYearlyLicensePlans] = useState<LicenseData[]>([]);
   const [licensedPlan, setLicensedPlan] = useState<LicenseData[]>([]);
   const baseURL = `${process.env.REACT_APP_BACKEND_URL || ""}api/`;
   const { profile, setProfile } = useContext(GlobalContext);
-
-
+  const [activeBillingTab, setActiveBillingTab] = useState<string>("1");
+  const [selectedSubscriptionId, setSelectedSubscriptionId] = useState<string>('');
+  const [availableTabs, setAvailableTabs] = useState<{ monthly: boolean; yearly: boolean }>({
+    monthly: false,
+    yearly: false
+  });
   const [searchParams] = useSearchParams();
   const hostedId = searchParams.get("hostedpage_id");
+  const [billingDetailsLoading, setBillingDetailsLoading] = useState(false);
 
+  // Function to start the dashboard tour
+  // const startDashboardTour = () => {
+  //   introJs().setOptions({
+  //     nextLabel: 'Next →',
+  //     prevLabel: '← Back',
+  //     skipLabel: 'Skip Tour',
+  //     doneLabel: 'Finish Tour',
+  //     showProgress: true,
+  //     showBullets: false,
+  //     exitOnOverlayClick: false,
+  //     exitOnEsc: true,
+  //     // tooltipPosition: 'auto',
+  //     positionPrecedence: ['left', 'right', 'bottom', 'top'],
+  //     disableInteraction: true,
+  //     scrollToElement: true,
+  //     scrollPadding: 30,
+  //   }).onBeforeChange (function(targetElement) {
+  //     // Scroll the target element into view
+  //     if (targetElement) {
+  //       targetElement.scrollIntoView({ 
+  //         behavior: 'smooth', 
+  //         block: 'center' 
+  //       });
+  //     }
+  //   }).onComplete(function() {
+  //     message.success('Dashboard tour completed! You can restart the tour anytime by clicking the "Take Tour" button.');
+  //   }).onExit(function() {
+  //     console.log('Dashboard tour exited');
+  //   }).start();
+  // };
+  const startDashboardTour = () => {
+    introJs()
+      .setOptions({
+        nextLabel: 'Next →',
+        prevLabel: '← Back',
+        skipLabel: 'X',
+        doneLabel: 'Finish Tour',
+        showProgress: true,
+        showBullets: false,
+        exitOnOverlayClick: false,
+        exitOnEsc: true,
+        positionPrecedence: ['left', 'right', 'bottom', 'top'],
+        disableInteraction: true,
+        scrollToElement: true,
+        scrollPadding: 30,
+      })
+      .onBeforeChange(function (targetElement) {
+        // Scroll the target element into view
+        if (targetElement) {
+          targetElement.scrollIntoView({
+            behavior: 'smooth',
+            block: 'center',
+          });
+        }
+        return true; // ✅ must return boolean
+      })
+      .onComplete(function () {
+        message.success(
+          'Dashboard tour completed! You can restart the tour anytime by clicking the "Take Tour" button.'
+        );
+      })
+      .onExit(function () {
+        console.log('Dashboard tour exited');
+      })
+      .start();
+  };
+  
 
   // Create an axios instance with authentication
   const api = useMemo(() => {
@@ -149,7 +282,7 @@ const DashboardTab: React.FC = () => {
           'Authorization': `Bearer ${token}`,
         },
       });
-      const result = await response.json(); // Assuming the API returns JSON data
+      const result = await response.json();
       const licenseData = result;
       if (licenseData.plan_data?.years) {
         setYearlyLicensePlans(licenseData.plan_data.years);
@@ -164,16 +297,6 @@ const DashboardTab: React.FC = () => {
         ...(licenseData.plan_data?.years || []),
       ];
 
-      // if (licenseData.plan_data.years) {
-      //   setYearlyLicensePlans(licenseData.plan_data.years)
-      // }
-
-      // // Add the monthly plan if it exists
-      // if (licenseData.plan_data.months) {
-      //   setMonthlyLicensePlans(licenseData.plan_data.months)
-      // }
-      // const combinedArray = [...licenseData.plan_data.months, ...licenseData.plan_data.years];
-
       setLicensedPlan(combinedArray);
       setLicenses(licenseData);
       setTotalLicenses(licenseData.total_licenses);
@@ -184,11 +307,11 @@ const DashboardTab: React.FC = () => {
       console.error('Error fetching data:', error);
     } finally {
       setTimeout(() => {
-        // Simulating response from backend
         setLoading(false);
-      }, 3000); // Simulate 3 seconds delay
+      }, 3000);
     }
   };
+
   const fetchNextPaymentDetails = async () => {
     if (!token) {
       message.error('Authentication required');
@@ -203,7 +326,7 @@ const DashboardTab: React.FC = () => {
           'Authorization': `Bearer ${token}`,
         },
       });
-      const result = await response.json(); // Assuming the API returns JSON data
+      const result = await response.json();
       const paymentData = result.subscriptions;
       const nextPaymentDetails = result.next_payment_details
       setNextPaymentDetails(nextPaymentDetails);
@@ -212,7 +335,6 @@ const DashboardTab: React.FC = () => {
         if (result.licenses.years) {
           plansLicenseArray.push(result.licenses.years);
         }
-        // Add the monthly plan if it exists
         if (result.licenses.months) {
           plansLicenseArray.push(result.licenses.months);
         }
@@ -222,20 +344,17 @@ const DashboardTab: React.FC = () => {
       console.error('Error fetching data:', error);
     } finally {
       setTimeout(() => {
-        // Simulating response from backend
         setLoading(false);
-      }, 3000); // Simulate 3 seconds delay
+      }, 3000);
     }
   };
-  // Fetch plans from Laravel backend
+
   const fetchPlans = async () => {
     try {
       setLoading(true);
       const response = await axios.get(baseURL + 'plans');
       const response_plans = response.data || [];
       if (Array.isArray(response_plans)) {
-
-        // Add quantity and totalAmount fields to each plan
         const updatedPlans: ZohoPlan[] = response_plans.map((plan, index) => ({
           key: index.toString(),
           name: plan.name,
@@ -243,8 +362,8 @@ const DashboardTab: React.FC = () => {
           image: plan.image,
           price: plan.recurring_price,
           interval_unit: plan.interval_unit,
-          licenseQty: 1, // Default initial quantity is 1
-          total: plan.recurring_price, // Initial totalAmount is price * quantity
+          licenseQty: 1,
+          total: plan.recurring_price,
           licenses_available: 0,
           licenses_used: 0,
           total_licenses: 0
@@ -253,14 +372,12 @@ const DashboardTab: React.FC = () => {
       } else {
         console.error("Invalid response format: plans is not an array");
       }
-
     } catch (error) {
       console.error('Error fetching plans:', error);
     } finally {
       setTimeout(() => {
-        // Simulating response from backend
         setLoading(false);
-      }, 3000); // Simulate 3 seconds delay
+      }, 3000);
     }
   };
 
@@ -278,55 +395,82 @@ const DashboardTab: React.FC = () => {
           'Authorization': `Bearer ${token}`,
         },
       });
-      const result = await response.json(); // Assuming the API returns JSON data
+      const result = await response.json();
       console.log("Updated Subscription Details:", result);
-
-      // Handle subscription update in the UI or state
-      // alert(result.message);
       message.success(result.message);
-
-
     } catch (error) {
-      // console.error('Error fetching data:', error);
       console.error("Error fetching subscription details:", error.response?.data || error.message);
       alert("Failed to verify your subscription upgrade. Please contact support.");
     } finally {
       setTimeout(() => {
-        // Simulating response from backend
         setLoading(false);
-      }, 3000); // Simulate 3 seconds delay
+      }, 3000);
     }
   }
 
+  const determineAvailableTabs = () => {
+    const hasMonthly = monthlyLicensePlans.length > 0 && monthlyLicensePlans.some(plan => plan.subscription_id);
+    const hasYearly = yearlyLicensePlans.length > 0 && yearlyLicensePlans.some(plan => plan.subscription_id);
+
+    setAvailableTabs({ monthly: hasMonthly, yearly: hasYearly });
+
+    if (hasMonthly || hasYearly) {
+      setBillingDetailsLoading(true);
+    }
+
+    if (hasMonthly && hasYearly) {
+      setActiveBillingTab("1");
+      const monthlyPlan = monthlyLicensePlans.find(plan => plan.subscription_id);
+      if (monthlyPlan?.subscription_id) {
+        setSelectedSubscriptionId(monthlyPlan.subscription_id);
+        handleListClick(monthlyPlan.subscription_id);
+      }
+    } else if (hasMonthly) {
+      setActiveBillingTab("1");
+      const monthlyPlan = monthlyLicensePlans.find(plan => plan.subscription_id);
+      if (monthlyPlan?.subscription_id) {
+        setSelectedSubscriptionId(monthlyPlan.subscription_id);
+        handleListClick(monthlyPlan.subscription_id);
+      }
+    } else if (hasYearly) {
+      setActiveBillingTab("2");
+      const yearlyPlan = yearlyLicensePlans.find(plan => plan.subscription_id);
+      if (yearlyPlan?.subscription_id) {
+        setSelectedSubscriptionId(yearlyPlan.subscription_id);
+        handleListClick(yearlyPlan.subscription_id);
+      }
+    }
+  };
+
   useEffect(() => {
     if (!authLoading && token) {
-      // setLoading(true)
       if (!hasFetchedData.current) {
         fetchData();
         fetchNextPaymentDetails();
         fetchPlans();
         if (hostedId) {
           fetchSubscriptionDetails(hostedId);
-          // Remove query parameters from the URL
-          const newUrl = window.location.pathname; // Get the base path
-          window.history.replaceState(null, "", newUrl); // Replace URL without params
+          const newUrl = window.location.pathname;
+          window.history.replaceState(null, "", newUrl);
         }
         hasFetchedData.current = true;
       }
     }
   }, [token, authLoading, hostedId]);
-  // }, [loading]);
+
   useEffect(() => {
-    console.log(totalLicenses, licensesAvailable, licensesUsed);
+    if (monthlyLicensePlans.length > 0 || yearlyLicensePlans.length > 0) {
+      determineAvailableTabs();
+    }
+  }, [monthlyLicensePlans, yearlyLicensePlans]);
+
+  useEffect(() => {
   }, [totalLicenses, licensesAvailable, licensesUsed])
   useEffect(() => {
-    console.log(licensedPlan);
   }, [licensedPlan])
   useEffect(() => {
-    console.log(monthlyLicensePlans);
   }, [monthlyLicensePlans])
   useEffect(() => {
-    console.log(yearlyLicensePlans);
   }, [yearlyLicensePlans])
   useEffect(() => {
   }, [subscriptions])
@@ -339,16 +483,14 @@ const DashboardTab: React.FC = () => {
     allPlans: ZohoPlan[],
     subscriptionPlans: LicenseData[]
   ): OrganizedPlan[] => {
-    // Create an object to hold the organized data
     const organizedSubscriptions: { [key: string]: OrganizedPlan } = {};
     allPlans.forEach(plan => {
       organizedSubscriptions[plan.plan_code] = {
         ...plan,
-        subscriptionId: undefined, // Initialize with undefined
+        subscriptionId: undefined,
       };
     });
 
-    // Loop through subscription plans and push the subscription IDs to their corresponding plan codes
     subscriptionPlans.forEach(subscription => {
       const { plan_code, subscription_id, licenses_available, total_licenses, licenses_used } = subscription;
       if (organizedSubscriptions[plan_code]) {
@@ -356,33 +498,29 @@ const DashboardTab: React.FC = () => {
         organizedSubscriptions[plan_code].licenses_available = licenses_available;
         organizedSubscriptions[plan_code].total_licenses = total_licenses;
         organizedSubscriptions[plan_code].licenses_used = licenses_used;
-
       }
     });
     return Object.values(organizedSubscriptions);
   };
-  const organizedData = useMemo(() => {
 
+  const organizedData = useMemo(() => {
     return organizeSubscriptionsByPlanCode(plans, subscriptions);
-  }, [plans, subscriptions]); // Only recompute when allPlans or subscriptionPlans change
+  }, [plans, subscriptions]);
+
   useEffect(() => {
     const organizedData = organizeSubscriptionsByPlanCode(plans, subscriptions);
     const month_plans = organizedData.filter((plan) => plan.interval_unit === 'months');
-    // const year_plans = organizedData.filter((plan) => plan.interval_unit === 'years');
     const year_plans = organizedData.filter((plan) =>
       plan.interval_unit === 'years' && !plan.name.toLowerCase().includes('promo')
     );
 
-    // console.log(organizedData)
     setMonthlyPlans(month_plans);
     setYearlyPlans(year_plans);
   }, [plans, subscriptions]);
 
   const [selectedPlanId, setSelectedPlanId] = useState<string | null>(null);
 
-  // Function to remove the last license row
   const openRemoveLicense = () => {
-    // Reset all licenses to 0 when opening modal
     const resetLicensedPlan = licensedPlan.map(record => ({
       ...record,
       licenses_to_remove: 0
@@ -393,12 +531,10 @@ const DashboardTab: React.FC = () => {
     setIsRemoveModalVisible(true);
   };
 
-  // Function to show modal
   const showModal = () => {
     setIsModalVisible(true);
   };
 
-  // Function to hide modal
   const handleCancel = () => {
     setIsModalVisible(false);
     setIsRemoveModalVisible(false);
@@ -406,14 +542,10 @@ const DashboardTab: React.FC = () => {
     setSelectedPlanId(null);
     setHasSelectedLicenses(false);
   };
-  const [activeTab, setActiveTab] = useState<string>("1"); // "1" for monthly, "2" for yearly
+  const [activeTab, setActiveTab] = useState<string>("1");
 
-  // Helper function to validate and get selected plan details
   const getSelectedPlanDetails = (): { planCode: string; quantity: number } | null => {
-    // Get relevant plans based on active tab
     const relevantPlans = activeTab === "1" ? monthlyPlans : yearlyPlans;
-
-    // Find plan with non-zero quantity
     const selectedPlan = relevantPlans.find(plan => plan.licenseQty > 0);
 
     if (selectedPlan) {
@@ -422,11 +554,9 @@ const DashboardTab: React.FC = () => {
         quantity: selectedPlan.licenseQty
       };
     }
-
     return null;
   };
 
-  // Handle the license quantity change
   const handleLicenseQtyChange = (value: number, record: ZohoPlan) => {
     const updatedPlans = plans.map(plan => {
       if (plan.key === record.key) {
@@ -441,18 +571,14 @@ const DashboardTab: React.FC = () => {
   };
   const [hasSelectedLicenses, setHasSelectedLicenses] = useState(false);
 
-
   const handleLicenseChange = (value: number | null, recordKey: string, maxAvailable: number) => {
-    // Handle null value from InputNumber
     const numericValue = value === null ? 0 : value;
 
-    // If trying to select a different plan when one is already selected
     if (selectedPlanId && selectedPlanId !== recordKey && numericValue > 0) {
       message.error('You can only remove licenses from one plan at a time');
       return;
     }
 
-    // Ensure value is within bounds
     const validatedValue = Math.min(Math.max(0, numericValue), maxAvailable);
 
     const updatedDataSource = licensedPlan.map((record) => {
@@ -479,16 +605,14 @@ const DashboardTab: React.FC = () => {
 
     setLicensedPlan(updatedDataSource);
   };
+
   const proceedSubscription = async () => {
     if (!token) {
       message.error('Authentication required');
       return;
     }
     try {
-      // First validate form (for terms acceptance)
       await form.validateFields();
-
-      // Get selected plan details
       const selectedPlan = getSelectedPlanDetails();
 
       if (!selectedPlan) {
@@ -513,9 +637,8 @@ const DashboardTab: React.FC = () => {
       if (response.ok) {
         message.success('Licenses purchased successfully');
         handleCancel();
-        await fetchData();  // Refresh data
+        await fetchData();
       } else {
-        // Parse the response to extract error details
         const errorData = await response.json();
         message.error(errorData.error || 'Failed to purchase licenses');
       }
@@ -529,15 +652,14 @@ const DashboardTab: React.FC = () => {
     } finally {
       setLoading(false);
     }
-
   };
+
   const removeLicense = async () => {
     if (!token) {
       message.error('Authentication required');
       return;
     }
     try {
-      // Validate that exactly one plan has licenses selected for removal
       const selectedPlans = licensedPlan.filter(record => record.licenses_to_remove > 0);
 
       if (selectedPlans.length === 0) {
@@ -550,7 +672,6 @@ const DashboardTab: React.FC = () => {
         return;
       }
 
-      // Validate form (for terms acceptance)
       await form.validateFields();
 
       const formDataToSend = new FormData();
@@ -571,7 +692,7 @@ const DashboardTab: React.FC = () => {
       if (response.ok) {
         message.success('Licenses removed successfully');
         handleCancel();
-        await fetchData();  // Refresh data
+        await fetchData();
       } else {
         const errorData = await response.json();
         message.error(errorData.message || 'Failed to remove licenses');
@@ -587,7 +708,6 @@ const DashboardTab: React.FC = () => {
     }
   };
 
-  // Calculate the grand total for each tab
   const calculateGrandTotal = (filteredPlans: ZohoPlan[]) =>
     filteredPlans.reduce((acc, plan) => acc + plan.total, 0);
 
@@ -623,9 +743,8 @@ const DashboardTab: React.FC = () => {
       render: (total: number) => `$${total.toFixed(2)}`,
     },
   ]
-  // Define the columns for the table
-  const remove_license_columns = [
 
+  const remove_license_columns = [
     {
       title: 'Subscription ID',
       dataIndex: 'subscription_id',
@@ -669,6 +788,7 @@ const DashboardTab: React.FC = () => {
       key: 'licenses_used',
     },
   ];
+
   const handleListClick = async (subscription_id: string) => {
     if (!token) {
       message.error('Authentication required');
@@ -678,32 +798,46 @@ const DashboardTab: React.FC = () => {
       const formDataToSend = new FormData();
       formDataToSend.append('subscription_id', subscription_id);
       try {
-        setLoading(true);
+        setBillingDetailsLoading(true);
         const response = await fetch(baseURL + 'get_subscription_plan_detials', {
           method: 'POST',
           headers: {
-            // 'Content-Type':'multipart/form-data',
             'Authorization': `Bearer ${token}`,
-          }, body: formDataToSend,
+          },
+          body: formDataToSend,
         });
         if (response.ok) {
           const result = await response.json();
           setplanBillingData(result);
+          setSelectedSubscriptionId(subscription_id);
         } else {
           console.error('Failed to save the data.');
         }
-
       } catch (error) {
         console.error('Error fetching plans:', error);
       } finally {
-        setTimeout(() => {
-          // Simulating response from backend
-          setLoading(false);
-        }, 3000); // Simulate 3 seconds delay
+        setBillingDetailsLoading(false);
       }
     }
   };
-  // Tabs configuration for Monthly and Yearly plans
+
+  const handleBillingTabChange = (key: string) => {
+    setActiveBillingTab(key);
+    setBillingDetailsLoading(true);
+
+    if (key === "1" && monthlyLicensePlans.length > 0) {
+      const monthlyPlan = monthlyLicensePlans.find(plan => plan.subscription_id);
+      if (monthlyPlan?.subscription_id) {
+        handleListClick(monthlyPlan.subscription_id);
+      }
+    } else if (key === "2" && yearlyLicensePlans.length > 0) {
+      const yearlyPlan = yearlyLicensePlans.find(plan => plan.subscription_id);
+      if (yearlyPlan?.subscription_id) {
+        handleListClick(yearlyPlan.subscription_id);
+      }
+    }
+  };
+
   const tabItems: TabsProps['items'] = [
     {
       key: '1',
@@ -713,7 +847,7 @@ const DashboardTab: React.FC = () => {
           columns={columns}
           dataSource={monthlyPlans}
           pagination={false}
-          rowKey="plan_code" // Add unique row key
+          rowKey="plan_code"
           summary={() => (
             <Table.Summary.Row>
               <Table.Summary.Cell index={0} colSpan={3}>
@@ -735,7 +869,7 @@ const DashboardTab: React.FC = () => {
           columns={columns}
           dataSource={yearlyPlans}
           pagination={false}
-          rowKey="plan_code" // Add unique row key
+          rowKey="plan_code"
           summary={() => (
             <Table.Summary.Row>
               <Table.Summary.Cell index={0} colSpan={3}>
@@ -750,83 +884,100 @@ const DashboardTab: React.FC = () => {
       ),
     },
   ];
-  const image_path = `${process.env.REACT_APP_BASE_URL || ""}` + "/images/default_face.png";
-  const items: TabsProps['items'] = [
-    {
-      key: '1',
-      label: 'Monthly',
-      children: (<List
-        itemLayout="horizontal"
-        dataSource={monthlyLicensePlans}
-        rowKey="subscription_id" // Add unique row key
-        renderItem={(plan) => (
-          <List.Item
-            key={plan.subscription_id} // Add unique key
-            onClick={() => plan.subscription_id && handleListClick(plan.subscription_id)}
-            style={{ cursor: plan.subscription_id ? 'pointer' : 'default' }}
-          >
-            <List.Item.Meta
-              avatar={<Avatar src={image_path} />}
-              title={
-                plan.subscription_id ? (
-                  <a style={{ color: '#1890ff' }}>{plan.plan_name}</a> // Link color styling
-                ) : (
-                  plan.plan_name
-                )
-              }
-              description={
-                plan.subscription_id ? (
-                  <a style={{ color: '#1890ff' }}>
-                    Total Licenses: {plan.total_licenses}, Available Licenses: {plan.licenses_available}
-                  </a>
-                ) : (
-                  `Total Licenses: ${plan.total_licenses}, Available Licenses: ${plan.licenses_available}`
-                )
-              }
-            />
-          </List.Item>
-        )}
-      />
-      ),
-    },
-    {
-      key: '2',
-      label: 'Yearly',
-      children: (<List
-        itemLayout="horizontal"
-        dataSource={yearlyLicensePlans}
-        rowKey="subscription_id" // Add unique row key
-        renderItem={(plan) => (
-          <List.Item
-            key={plan.subscription_id} // Add unique key
-            onClick={() => plan.subscription_id && handleListClick(plan.subscription_id)}
-            style={{ cursor: plan.subscription_id ? 'pointer' : 'default' }}
-          >
-            <List.Item.Meta
-              avatar={<Avatar src={image_path} />}
-              title={
-                plan.subscription_id ? (
-                  <a style={{ color: '#1890ff' }}>{plan.plan_name}</a> // Link color styling
-                ) : (
-                  plan.plan_name
-                )
-              }
-              description={
-                plan.subscription_id ? (
-                  <a style={{ color: '#1890ff' }}>
-                    Total Licenses: {plan.total_licenses}, Available Licenses: {plan.licenses_available}
-                  </a>
-                ) : (
-                  `Total Licenses: ${plan.total_licenses}, Available Licenses: ${plan.licenses_available}`
-                )
-              }
-            />
-          </List.Item>
-        )}
 
-      />),
-    },
-  ];
+  const image_path = `${process.env.REACT_APP_BASE_URL || ""}` + "/images/default_face.png";
+
+  const createBillingTabItems = (): TabsProps['items'] => {
+    const items = [];
+
+    if (availableTabs.monthly) {
+      items.push({
+        key: '1',
+        label: 'Monthly',
+        children: (
+          <List
+            itemLayout="horizontal"
+            dataSource={monthlyLicensePlans}
+            rowKey="subscription_id"
+            renderItem={(plan) => (
+              <List.Item
+                key={plan.subscription_id}
+                style={{
+                  cursor:'default',
+                  backgroundColor: selectedSubscriptionId === plan.subscription_id ? '#f0f8ff' : 'transparent'
+                }}
+              >
+                <List.Item.Meta
+                  avatar={<Avatar src={image_path} />}
+                  title={
+                    plan.subscription_id ? (
+                      <a style={{ cursor:'default',color: '#1890ff' }}>{plan.plan_name}</a>
+                    ) : (
+                      plan.plan_name
+                    )
+                  }
+                  description={
+                    plan.subscription_id ? (
+                      <a style={{ cursor:'default',color: '#1890ff' }}>
+                        Total Licenses: {plan.total_licenses}, Available Licenses: {plan.licenses_available}
+                      </a>
+                    ) : (
+                      `Total Licenses: ${plan.total_licenses}, Available Licenses: ${plan.licenses_available}`
+                    )
+                  }
+                />
+              </List.Item>
+            )}
+          />
+        ),
+      });
+    }
+
+    if (availableTabs.yearly) {
+      items.push({
+        key: '2',
+        label: 'Yearly',
+        children: (
+          <List
+            itemLayout="horizontal"
+            dataSource={yearlyLicensePlans}
+            rowKey="subscription_id"
+            renderItem={(plan) => (
+              <List.Item
+                key={plan.subscription_id}
+                style={{
+                  cursor:'default',
+                  backgroundColor: selectedSubscriptionId === plan.subscription_id ? '#f0f8ff' : 'transparent'
+                }}
+              >
+                <List.Item.Meta
+                  avatar={<Avatar src={image_path} />}
+                  title={
+                    plan.subscription_id ? (
+                      <a style={{ cursor:'default',color: '#1890ff' }}>{plan.plan_name}</a>
+                    ) : (
+                      plan.plan_name
+                    )
+                  }
+                  description={
+                    plan.subscription_id ? (
+                      <a style={{ cursor:'default',color: '#1890ff' }}>
+                        Total Licenses: {plan.total_licenses}, Available Licenses: {plan.licenses_available}
+                      </a>
+                    ) : (
+                      `Total Licenses: ${plan.total_licenses}, Available Licenses: ${plan.licenses_available}`
+                    )
+                  }
+                />
+              </List.Item>
+            )}
+          />
+        ),
+      });
+    }
+
+    return items;
+  };
 
   const onChange = (key: string) => {
   };
@@ -839,23 +990,22 @@ const DashboardTab: React.FC = () => {
     { title: 'Total License', dataIndex: 'total_licenses', key: 'total_licenses' },
     {
       title: 'Amount', dataIndex: 'amount', key: 'amount', render: (amount: string | number | null) => {
-        return `$${amount}`
+        return `${amount}`
 
-        const numericAmount = Number(amount); // Convert to number
+        const numericAmount = Number(amount);
         return isNaN(numericAmount)
-          ? "-" // Handle non-numeric cases
-          : `$${numericAmount.toFixed(2)}`;
+          ? "-"
+          : `${numericAmount.toFixed(2)}`;
       },
     },
     { title: 'Payment Method', dataIndex: 'payment_method', key: 'payment_method' },
-
   ];
+
   const nextBillingDate = planBillingData && planBillingData.next_billing_date ? planBillingData.next_billing_date : "";
   const amount = planBillingData && planBillingData.amount ? planBillingData.amount : "";
   const billcardType = planBillingData && planBillingData.card_type ? planBillingData.card_type : "";
   const billcardNumber = planBillingData && planBillingData.card_number ? planBillingData.card_number : "";
   const billcardExpiesAt = planBillingData && planBillingData.card_expiry_date ? planBillingData.card_expiry_date : "";
-
 
   const billingColumns = [
     { title: 'Plan', dataIndex: 'field', key: 'field' },
@@ -867,12 +1017,12 @@ const DashboardTab: React.FC = () => {
     { key: '2', field: 'Renew Until Cancelled', value: '-' },
     {
       key: '3', field: 'Amount', value: amount, render: (amount: string | number | null) => {
-        return `$${amount}`
+        return `${amount}`
 
-        const numericAmount = Number(amount); // Convert to number
+        const numericAmount = Number(amount);
         return isNaN(numericAmount)
-          ? "-" // Handle non-numeric cases
-          : `$${numericAmount.toFixed(2)}`;
+          ? "-"
+          : `${numericAmount.toFixed(2)}`;
       },
     },
   ];
@@ -887,14 +1037,14 @@ const DashboardTab: React.FC = () => {
     { key: '2', field: 'Card Number', value: billcardNumber },
     { key: '3', field: 'Card Expiry Date', value: billcardExpiesAt },
   ];
+
   let planDetails = planBillingData && planBillingData.planDetails ? planBillingData.planDetails : {};
-  // Transform the object into an array for Ant Design table
   const planDetailsdataSource = Object.keys(planDetails).map((key, index) => ({
     key: index,
     name: key,
     value: planDetails[key],
   }));
-  // Function to show confirmation modal
+
   const showConfirm = () => {
     Modal.confirm({
       title: 'Are you sure you want to update your payment details?',
@@ -914,30 +1064,24 @@ const DashboardTab: React.FC = () => {
       const response = await fetch(baseURL + 'update-subscription-card', {
         method: 'POST',
         headers: {
-          // 'Content-Type':'multipart/form-data',
           'Authorization': `Bearer ${token}`,
         },
       });
-      const result = await response.json(); // Parse the JSON response
+      const result = await response.json();
       if (response.ok && result.success) {
-        // Show success message if the operation was successful
         if (result.redirect_url) {
-          // window.open(result.redirect_url, '_blank');
           message.success(result.message || "Subscription updated successfully!");
         }
       } else {
-        // Show error message from the API if available
         message.error(result.message || "Failed to update subscription.");
       }
     } catch (error) {
-      // Handle network or unexpected errors
       message.error("An error occurred while updating the subscription.");
       console.error("Error updating subscription:", error);
     } finally {
       setTimeout(() => {
-        // Simulating response from backend
         setLoading(false);
-      }, 3000); // Simulate 3 seconds delay
+      }, 3000);
     }
   };
 
@@ -976,49 +1120,79 @@ const DashboardTab: React.FC = () => {
       title: 'Amount ($)',
       dataIndex: 'amount',
       key: 'amount',
-      render: (amount: string  | null) => {
-        return `$${amount}`
+      render: (amount: string | null) => {
+        return `${amount}`
         const str: string = amount;
-        const numericAmount = Number(str); // Convert to number
+        const numericAmount = Number(str);
         console.log(numericAmount)
         return isNaN(numericAmount)
-          ? "-" // Handle non-numeric cases
-          : `$${numericAmount.toFixed(2)}`;
+          ? "-"
+          : `${numericAmount.toFixed(2)}`;
       },
     },
   ];
   const purchaseHistory = planBillingData && planBillingData.purchaseHistory ? planBillingData.purchaseHistory : [];
 
-
-
   return (
     <div className={styles.container}>
       <Spin spinning={loading} tip="Loading...">
         <Space direction="vertical" size="large" className={styles.main}>
+          {/* Header section with Tour Button */}
           <Space direction="vertical" size="small" className={styles.main + ' ' + styles.spaceItem}>
             <Row justify="space-between" align="middle">
               <Col>
-                <Title level={4}>License Usage </Title>
+                <Title level={4}>License Usage Dashboard</Title>
               </Col>
-              {profile?.is_trial === false && (
-                <Col>
-                  <Button type="primary" onClick={showModal}>
-                    Buy New License
-                  </Button>
-                  <Button
-                    type="default"
-                    onClick={openRemoveLicense}
-                    style={{ marginLeft: '10px' }}
-                  >
-                    Remove License
-                  </Button>
-                </Col>
-              )}
-
+              <Col>
+                <Button 
+                  type="default" 
+                  onClick={startDashboardTour}
+                  style={{ marginRight: '10px' }}
+                  data-intro="Click this button anytime to restart the dashboard tour and get explanations for all sections."
+                  data-step="1"
+                >
+                  Take Tour
+                </Button>
+                {profile?.is_trial === false && (
+                  <>
+                    <Button 
+                      type="primary" 
+                      onClick={updateSubscription} 
+                      disabled={loading} 
+                      style={{ marginRight: '10px' }}
+                      data-intro="Use this button to update your payment method. This will redirect you to a secure payment page where you can modify your billing information."
+                      data-step="2"
+                    >
+                      {loading ? ' Updating...' : ' Update Payment Details'}
+                    </Button>
+                    <Button 
+                      type="primary" 
+                      onClick={showModal}
+                      data-intro="Click here to purchase additional licenses for your account. You can choose between monthly and yearly plans based on your needs."
+                      data-step="3"
+                    >
+                      Buy New License
+                    </Button>
+                    <Button
+                      type="default"
+                      onClick={openRemoveLicense}
+                      style={{ marginLeft: '10px' }}
+                      data-intro="Use this button to remove unused licenses from your account. This will help reduce your monthly/yearly costs."
+                      data-step="4"
+                    >
+                      Remove License
+                    </Button>
+                  </>
+                )}
+              </Col>
             </Row>
-            <Row gutter={24}>
+
+            {/* License Overview Cards */}
+            <Row gutter={24} 
+                 data-intro="These cards show your license overview: Total licenses purchased, Available licenses for new users, and Currently used licenses by active users."
+                 data-step="5">
               <Col span={8} className={styles["row-gap"]}>
-                <Card>
+                <Card data-intro="This shows the total number of licenses you have purchased across all plans." data-step="6">
                   <p className={styles["card-title"]}>{totalLicenses}</p>
                   <p className={styles["card-description"]}>
                     Total License Inventory
@@ -1026,7 +1200,7 @@ const DashboardTab: React.FC = () => {
                 </Card>
               </Col>
               <Col span={8} className={styles["row-gap"]}>
-                <Card>
+                <Card data-intro="This shows how many licenses are still available to assign to new users." data-step="7">
                   <p className={styles["card-title"]}>{licensesAvailable}</p>
                   <p className={styles["card-description"]}>
                     Available Licenses
@@ -1034,16 +1208,28 @@ const DashboardTab: React.FC = () => {
                 </Card>
               </Col>
               <Col span={8} className={styles["row-gap"]}>
-                <Card>
+                <Card data-intro="This shows how many licenses are currently being used by active users in your organization." data-step="8">
                   <p className={styles["card-title"]}>{licensesUsed}</p>
                   <p className={styles["card-description"]}>Used Licenses</p>
                 </Card>
               </Col>
             </Row>
           </Space>
-          <Space direction="vertical" size="small" className={styles.main + ' ' + styles.spaceItem}>
+
+          {/* Billing Section */}
+          <Space direction="vertical" size="small" className={styles.main + ' ' + styles.spaceItem}
+                 data-intro="This section shows your active subscriptions organized by billing frequency (Monthly/Yearly). Here you can view your current subscription details."
+                 data-step="9">
             {profile?.is_trial === false ? (
-              <Tabs defaultActiveKey="1" items={items} onChange={onChange} />
+              (availableTabs.monthly || availableTabs.yearly) ? (
+                <Tabs
+                  activeKey={activeBillingTab}
+                  items={createBillingTabItems()}
+                  onChange={handleBillingTabChange}
+                />
+              ) : (
+                <Title level={5}>No active subscriptions found</Title>
+              )
             ) : profile?.hasCard === false ? (
               <Title level={5}>
                 You are in a trial period, click the Upgrade button to purchase a license
@@ -1054,66 +1240,95 @@ const DashboardTab: React.FC = () => {
                 Trial remaining days: {profile?.trial_remaining_days ?? 'N/A'} day(s)
               </Title>
             )}
+
+            {/* Billing Details Section */}
+            {(availableTabs.monthly || availableTabs.yearly) && (
+              billingDetailsLoading ? (
+                <div style={{ textAlign: 'center', padding: '40px' }}>
+                  <Spin size="large" tip="Loading billing details..." />
+                </div>
+              ) : planBillingData && selectedSubscriptionId ? (
+                <>
+                  <Row style={{ paddingLeft: '20px' }} className={styles.main + ' ' + styles.spaceItem}
+                       data-intro="This section displays detailed information about your selected subscription plan including billing schedule, payment method, and plan specifications."
+                       data-step="10">
+                    <Col span={24}>
+                      <Title level={4}>Plan Selected: {planDetails.Name} </Title>
+                      <Title level={5}>Billing Details</Title>
+                    </Col>
+                    <Col span={8} style={{ paddingRight: '15px' }}>
+                      <Table
+                        columns={planColumns}
+                        dataSource={planDetailsdataSource}
+                        pagination={false}
+                        bordered
+                        size="small"
+                        data-intro="This table shows your current plan specifications including name, features, and pricing details."
+                        data-step="11"
+                      />
+                    </Col>
+                    <Col span={8} style={{ paddingRight: '15px' }}>
+                      <Table
+                        columns={billingColumns}
+                        dataSource={billingData}
+                        pagination={false}
+                        bordered
+                        size="small"
+                        data-intro="This shows your billing schedule including next payment date and amount to be charged."
+                        data-step="12"
+                      />
+                    </Col>
+                    <Col span={8}>
+                      <Table
+                        columns={cardColumns}
+                        dataSource={cardData}
+                        pagination={false}
+                        bordered
+                        size="small"
+                        data-intro="This displays your payment method details including card type, masked card number, and expiry date for security."
+                        data-step="13"
+                      />
+                    </Col>
+                  </Row>
+
+                  {/* Purchase History Section */}
+                  <Row style={{ paddingLeft: '20px' }} className={styles.main + ' ' + styles.spaceItem}
+                       data-intro="This section shows the complete history of license purchases for the selected subscription, including transaction details, dates, and amounts."
+                       data-step="14">
+                    <Col span={24}>
+                      <div className="d-flex justify-content-between">
+                        <Title level={5}>License Purchase History</Title>
+                      </div>
+                      <Table
+                        loading={false}
+                        columns={purchaseHistoryColumns}
+                        dataSource={purchaseHistory}
+                        rowKey="transaction_id"
+                        pagination={false}
+                        bordered
+                        size="small"
+                      />
+                    </Col>
+                  </Row>
+                </>
+              ) : null
+            )}
           </Space>
 
-          {/* <Space direction="vertical" size="small" className={styles.main + ' ' + styles.spaceItem}>
-            {profile.is_trial === false ? (
-              <Tabs defaultActiveKey="1" items={items} onChange={onChange} />
-            ) : (<Title level={5}>You are in a trial period, click the Upgrade button to purchase a license</Title>)}
-          </Space> */}
-          <Row style={{ paddingLeft: '20px' }} className={styles.main + ' ' + styles.spaceItem}>
-            <Col span={24}>
-              <Title level={4}>Plan Selected: {planDetails.Name} </Title>
-              <Title level={5}>Billing Details</Title>
-            </Col>
-            <Col span={8} style={{ paddingRight: '15px' }}>
-              <Table
-                columns={planColumns}
-                dataSource={planDetailsdataSource}
-                pagination={false}
-                bordered
-                size="small"
-              />
-            </Col>
-            <Col span={8} style={{ paddingRight: '15px' }}>
-              <Table
-                columns={billingColumns}
-                dataSource={billingData}
-                pagination={false}
-                bordered
-                size="small"
-              />
-            </Col>
-            <Col span={8}>
-              <Table
-                columns={cardColumns}
-                dataSource={cardData}
-                pagination={false}
-                bordered
-                size="small"
-              />
-            </Col>
-          </Row>
-          <Space direction="vertical" size="small" className={styles.main + ' ' + styles.spaceItem}>
-            <Row >
-              <Col span={24}>
+          {/* Payment History Section */}
+          <Space direction="vertical" size="small" className={styles.main + ' ' + styles.spaceItem}
+                 data-intro="This section shows your upcoming payment schedule across all active subscriptions, helping you plan your budget and track renewal dates."
+                 data-step="15">
+            <Row justify="space-between" align="middle">
+              <Col>
                 <Title level={4}>Payment History</Title>
-                {/* <Title level={5}>Your Next Payments</Title>
-                <Button type="primary" onClick={showConfirm}>
-                  Update Subscription
-                </Button> */}
               </Col>
             </Row>
             <Row justify="space-between" align="middle">
               <Col>
                 <Title level={5}>Your Next Payments</Title>
               </Col>
-              <Col>
-                <Button type="primary" onClick={updateSubscription} disabled={loading}>
-                  {loading ? ' Updating...' : ' Update Payment Details'}
-                  {/* Update Payment Details */}
-                </Button>
-              </Col>
+              <Col></Col>
             </Row>
 
             <Row className="mt-5">
@@ -1124,37 +1339,18 @@ const DashboardTab: React.FC = () => {
                   pagination={false}
                   bordered
                   size="small"
+                  data-intro="This table shows all your upcoming payments across different plans, including payment dates, amounts, and payment methods. Use this to track when your next charges will occur."
+                  data-step="16"
                 />
               </Col>
             </Row>
           </Space>
-          <Row style={{ paddingLeft: '20px' }} className={styles.main + ' ' + styles.spaceItem}>
-            <Col span={24}>
-              <div className="d-flex justify-content-between">
-                <Title level={5}>License Purchase History</Title>
-                {/* <a href="javascript:void(0);" className="btn btn-sm btn-primary">
-              View All
-            </a> */}
-              </div>
-              <Table
-                loading={loading}
-                columns={purchaseHistoryColumns}
-                dataSource={purchaseHistory}
-                rowKey="transaction_id"
-                pagination={false}
-                bordered
-                size="small"
-              />
-            </Col>
-          </Row>
-
 
           {/* Modal for buying new licenses */}
           <Modal
             title="Buy New License"
             open={isModalVisible}
             onCancel={handleCancel}
-            // onOk={proceedSubscription}  // Trigger handleOk on confirm
             footer={[
               <Button key="cancel" onClick={handleCancel}>
                 Cancel
@@ -1163,38 +1359,35 @@ const DashboardTab: React.FC = () => {
                 {loading ? 'Buying...' : 'Buy'}
               </Button>,
             ]}
-            width={600}  // Set the modal width to better display the plans
+            width={600}
           >
             <Space direction="vertical" size="small" className={styles.main}>
-
               <Form form={form} layout="vertical">
                 <Tabs defaultActiveKey="1" items={tabItems} onChange={(key) => setActiveTab(key)} />
                 <Form.Item
                   name="acceptTerms"
-                  valuePropName="checked" // Indicates that this is a checkbox
+                  valuePropName="checked"
                   rules={[{ required: true, message: 'You must accept the terms and conditions!' }]}
                 >
-                  <Checkbox id="terms" required > <label htmlFor="terms">I agree to the <a target="_blank" href="https://help.coexsys.com/coexsys-terms-of-use/">Terms of Use</a></label></Checkbox>
+                  <Checkbox id="terms" required> 
+                    <label htmlFor="terms">
+                      I agree to the <a target="_blank" href="https://www.coexsys.com/terms-of-use-2/">Terms of Use</a>
+                    </label>
+                  </Checkbox>
                 </Form.Item>
-
               </Form>
             </Space>
-
-
           </Modal>
+
           {/* Modal for removing licenses */}
           <Modal
             title="Remove License"
             open={removeModalVisible}
             onCancel={handleCancel}
-            onOk={proceedSubscription}  // Trigger handleOk on confirm
             footer={[
               <Button key="cancel" onClick={handleCancel}>
                 Cancel
               </Button>,
-              // <Button key="submit" type="primary" onClick={removeLicense}>
-              //   Remove
-              // </Button>,
               <Button
                 key="submit"
                 type="primary"
@@ -1204,35 +1397,35 @@ const DashboardTab: React.FC = () => {
                 {loading ? 'Removing...' : 'Remove'}
               </Button>,
             ]}
-            width={800} // Adjust modal width
+            width={800}
             style={{ overflowY: 'hidden' }}
           >
             <Space direction="vertical" size="small" className={styles.main}>
               <Form form={form} layout="vertical">
                 <Table
                   dataSource={licensedPlan}
-                  columns={remove_license_columns} scroll={{ y: 300 }}
-                  rowKey="subscription_id" // Unique key for each row
+                  columns={remove_license_columns}
+                  scroll={{ y: 300 }}
+                  rowKey="subscription_id"
                 />
                 <Form.Item
                   name="acceptTerms"
-                  valuePropName="checked" // Indicates that this is a checkbox
+                  valuePropName="checked"
                   rules={[{ required: true, message: 'You must accept the terms and conditions!' }]}
                 >
-                  <Checkbox id="terms" required > <label htmlFor="terms">I agree to the <a target="_blank" href="https://help.coexsys.com/coexsys-terms-of-use/">Terms of Use</a></label></Checkbox>
+                  <Checkbox id="terms" required> 
+                    <label htmlFor="terms">
+                      I agree to the <a target="_blank" href="https://www.coexsys.com/terms-of-use-2/">Terms of Use</a>
+                    </label>
+                  </Checkbox>
                 </Form.Item>
-                {/* <Flex justify="end">
-                <button onClick={removeLicense} className={styles.submitbutton} disabled={loading}>{loading ? 'Processing...' : 'Process Subscription'}</button>
-              </Flex> */}
               </Form>
             </Space>
-
           </Modal>
         </Space>
       </Spin>
-    </div >
+    </div>
   );
-
-}
+};
 
 export { DashboardTab };
