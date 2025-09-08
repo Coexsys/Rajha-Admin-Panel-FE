@@ -1,9 +1,36 @@
-<h2>Hosted Payment Page Upgrade - Login Greeting</h2>
+<h1>Company License Management System</h1>
 
-<p>When the <strong>Hosted Payment Page</strong> process is completed successfully, and the user is redirected back to the login screen, display the following message inside the login box:</p>
+<p>A simplified license management system where once a <strong>Company</strong> is registered, it automatically receives a <strong>single license</strong>. No further license purchase or removal is required. The Company Admin can then create <strong>unlimited users</strong> under their company.</p>
 
-<blockquote>
-  <p><em>“Thank you for upgrading your trial. Your subscription details have been updated and an email has been sent. Please sign in again using your credentials below.”</em></p>
-</blockquote>
+<hr/>
 
-<p><strong>Note:</strong> This message should appear <u>only</u> during this specific flow—immediately after the hosted payment upgrade has been completed. It must <u>not</u> be displayed on the login box during standard or other login scenarios.</p>
+<h2>🚀 Features</h2>
+<ul>
+  <li><strong>Single License Model</strong>
+    <ul>
+      <li>Each company receives a single license upon registration.</li>
+      <li>No need for Admins to add or remove licenses.</li>
+    </ul>
+  </li>
+  <li><strong>User Management</strong>
+    <ul>
+      <li>Admins can create unlimited users under their company.</li>
+      <li>Users are automatically linked to the company license.</li>
+      <li>Admins can deactivate or manage users as needed.</li>
+    </ul>
+  </li>
+  <li><strong>Company Isolation</strong>
+    <ul>
+      <li>Each company operates independently with its own license and users.</li>
+      <li>No overlap between companies.</li>
+    </ul>
+  </li>
+  <li><strong>Scalable Structure</strong>
+    <ul>
+      <li>Supports multiple companies with their own Admins and unlimited users.</li>
+      <li>Lightweight and easy to manage since no license purchasing system is required.</li>
+    </ul>
+  </li>
+</ul>
+
+<hr/>
