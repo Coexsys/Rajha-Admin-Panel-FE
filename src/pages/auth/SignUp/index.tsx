@@ -22,14 +22,13 @@ const SignUp = () => {
     email: '',
     company_name: '',
     acceptTerms: false,
-    licenses: 5 // Default minimum licenses
+    licenses: 1 // Default minimum licenses
   });
 
   const [errors, setErrors] = useState({
     email: '',
     company_name: '',
     acceptTerms: '',
-    licenses: '',
     general: ''
   });
 
@@ -139,7 +138,6 @@ const SignUp = () => {
       email: '',
       company_name: '',
       acceptTerms: '',
-      licenses: '',
       general: ''
     };
 
@@ -159,11 +157,6 @@ const SignUp = () => {
     // Terms acceptance validation
     if (!formData.acceptTerms) {
       newErrors.acceptTerms = 'You must accept the Terms of Use';
-    }
-
-    // Licenses validation
-    if (formData.licenses < 5) {
-      newErrors.licenses = 'Minimum 5 licenses required at the time of upgrade';
     }
 
     setErrors(newErrors);
@@ -316,11 +309,11 @@ const SignUp = () => {
                 • Cancel anytime, No contracts.
               </Text>
             </div>
-            <div className={styles.trialBenefitsDiv}>
+            {/* <div className={styles.trialBenefitsDiv}>
               <Text strong className={styles.trialBenefitsText}>
                 • Minimum 5 licenses required at the time of upgrade.
               </Text>
-            </div>
+            </div> */}
           </div>
         </Space>
 
@@ -395,7 +388,7 @@ const SignUp = () => {
           </button>
           {/* Change Plan Link */}
           <Space direction="vertical" size="small" className={styles.main} style={{ textAlign: 'center', marginTop: '15px' }}>
-            <a 
+            {/* <a 
               href="https://www.coexsys.com/pricing-2/" 
               // target="_blank" 
               rel="noopener noreferrer"
@@ -406,7 +399,9 @@ const SignUp = () => {
               }}
             >
               Select a different plan
-            </a>
+            </a> */}
+                    <Link to={`${path}/auth/plans`} className="text-primary"> Select a different plan </Link>
+
           </Space>
         </form>
       </Space>

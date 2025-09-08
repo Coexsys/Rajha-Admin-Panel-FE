@@ -43,7 +43,7 @@ const TrialUpdate: React.FC = () => {
   // Ensure the component only renders for trial users
   useEffect(() => {
     console.log(profile?.hasCard === false && profile?.is_trial === true)
-    if (profile?.hasCard === false && profile?.is_trial === true) {
+    if (profile?.hasCard === false && profile?.is_trial === true && profile?.trial_remaining_days <=1) {
       setIsModalVisible(true);
     }
   }, [profile]);
@@ -108,105 +108,7 @@ const TrialUpdate: React.FC = () => {
 
   const handleCancel = (): void => {
     setIsModalVisible(false);
-    // setErrors({ cardNumber: "", expiryDate: "", cvv: "" }); // Clear error messages
   };
-
-  // const handleInputChange =
-  //   (field: keyof CardDetails) =>
-  //     (e: React.ChangeEvent<HTMLInputElement>) => {
-  //       setCardDetails({ ...cardDetails, [field]: e.target.value });
-
-  //       // Perform real-time validation for specific fields
-  //       switch (field) {
-  //         case "cardNumber":
-  //           setErrors({
-  //             ...errors,
-  //             cardNumber: validateCardNumber(e.target.value)
-  //               ? ""
-  //               : "Invalid card number.",
-  //           });
-  //           break;
-  //         case "expiryDate":
-  //           setErrors({
-  //             ...errors,
-  //             expiryDate: validateExpiryDate(e.target.value)
-  //               ? ""
-  //               : "Invalid expiry date (MM/YY).",
-  //           });
-  //           break;
-  //         case "cvv":
-  //           setErrors({
-  //             ...errors,
-  //             cvv: validateCVV(e.target.value) ? "" : "Invalid CVV.",
-  //           });
-  //           break;
-  //         default:
-  //           break;
-  //       }
-  //     };
-
-  // // Custom validation for card number (Luhn algorithm or basic checks)
-  // const validateCardNumber = (number: string): boolean => {
-  //   const regex = /^[0-9]{13,19}$/; // Card number must be 13 to 19 digits
-  //   if (!regex.test(number)) return false;
-  //   // return regex.test(number);
-
-  //   // Luhn Algorithm for credit card validation
-  //   let sum = 0;
-  //   let shouldDouble = false;
-
-  //   for (let i = number.length - 1; i >= 0; i--) {
-  //     let digit = parseInt(number.charAt(i));
-
-  //     if (shouldDouble) {
-  //       digit *= 2;
-  //       if (digit > 9) digit -= 9;
-  //     }
-
-  //     sum += digit;
-  //     shouldDouble = !shouldDouble;
-  //   }
-
-  //   return sum % 10 === 0;
-  // };
-
-  // // Custom validation for expiry date (MM/YY format)
-  // const validateExpiryDate = (date: string): boolean => {
-  //   const regex = /^(0[1-9]|1[0-2])\/\d{2}$/; // Matches MM/YY format
-  //   if (!regex.test(date)) {
-  //     return false;
-  //   }
-
-  //   const [month, year] = date.split("/").map(Number);
-  //   const currentYear = new Date().getFullYear() % 100; // Last two digits of the year
-  //   const currentMonth = new Date().getMonth() + 1;
-
-  //   return (
-  //     (year > currentYear || (year === currentYear && month >= currentMonth)) &&
-  //     month >= 1 &&
-  //     month <= 12
-  //   );
-  // };
-
-  // // Custom validation for CVV (3 or 4 digits)
-  // const validateCVV = (cvv: string): boolean => {
-  //   const regex = /^[0-9]{3,4}$/; // Matches 3 or 4 digits
-  //   return regex.test(cvv);
-  // };
-
-  // const validateForm = (): boolean => {
-  //   const cardNumberValid = validateCardNumber(cardDetails.cardNumber);
-  //   const expiryDateValid = validateExpiryDate(cardDetails.expiryDate);
-  //   const cvvValid = validateCVV(cardDetails.cvv);
-
-  //   setErrors({
-  //     cardNumber: cardNumberValid ? "" : "Invalid card number.",
-  //     expiryDate: expiryDateValid ? "" : "Invalid expiry date (MM/YY).",
-  //     cvv: cvvValid ? "" : "Invalid CVV.",
-  //   });
-
-  //   return cardNumberValid && expiryDateValid && cvvValid;
-  // };
 
   return (
     <div style={{ padding: "10px", width: "300px", textAlign: "center" }}>
@@ -243,54 +145,6 @@ const TrialUpdate: React.FC = () => {
             </Button>
         } 
       >
-        {/* <Card title="Enter Card Details" bordered={false}> */}
-          {/* Card Number Input */}
-          {/* <Input
-            id="unique-card-number"
-            name="unique-card-number"
-            autoComplete="new-card-number"
-            placeholder="Card Number"
-            value={cardDetails.cardNumber}
-            onChange={handleInputChange("cardNumber")}
-            style={{ marginBottom: "10px" }}
-          /> */}
-          {/* {errors.cardNumber && (
-            <div style={{ color: "red", marginBottom: "10px" }}>
-              {errors.cardNumber}
-            </div>
-          )} */}
-
-          {/* Expiry Date Input */}
-          {/* <Input
-            id="unique-expiry-date"
-            name="unique-expiry-date"
-            autoComplete="new-expiry-date"
-            placeholder="Expiry Date (MM/YY)"
-            value={cardDetails.expiryDate}
-            onChange={handleInputChange("expiryDate")}
-            style={{ marginBottom: "10px" }}
-          /> */}
-          {/* {errors.expiryDate && (
-            <div style={{ color: "red", marginBottom: "10px" }}>
-              {errors.expiryDate}
-            </div>
-          )} */}
-
-          {/* CVV Input */}
-          {/* <Input
-            id="unique-cvv"
-            name="unique-cvv"
-            autoComplete="new-cvv"
-            placeholder="CVV"
-            value={cardDetails.cvv}
-            onChange={handleInputChange("cvv")}
-            type="password"
-            style={{ marginBottom: "10px" }}
-          />
-          {errors.cvv && (
-            <div style={{ color: "red", marginBottom: "10px" }}>{errors.cvv}</div>
-          )} */}
-        {/* </Card> */}
       </Modal>
     </div>
   );

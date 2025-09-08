@@ -493,7 +493,7 @@ const ManageSubscriptionsTab = () => {
                 <ColumnDirective field="image_name" headerText='Profile' width='70' template={pictureTemplate} textAlign='Center' />
                 <ColumnDirective field='id' headerText='Order ID' width='1' type="number" textAlign="Right" isPrimaryKey={true} visible={false} />
                 <ColumnDirective field='email' headerText='Email' width='120' type="string" validationRules={{ required: true, email: true }} />
-                <ColumnDirective field='License Assigned' headerText='License Assigned' width='100' type="boolean" template={toggleTemplate} />
+                {/* <ColumnDirective field='License Assigned' headerText='License Assigned' width='100' type="boolean" template={toggleTemplate} /> */}
                 <ColumnDirective field='full_name' headerText='Full Name' width='100' type="string" editType="stringedit" validationRules={{ required: true }} />
                 <ColumnDirective field="user_type" headerText="User Type" width='70' editType="dropdownedit" validationRules={{ required: true }} />
                 <ColumnDirective field="user_status" headerText="User Status" width='70' editType="dropdownedit" validationRules={{ required: true }} />
