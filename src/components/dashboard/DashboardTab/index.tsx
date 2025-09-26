@@ -6,8 +6,7 @@ import React, { useEffect, useState, useRef, useMemo, useContext } from 'react';
 import axios from 'axios';
 import { useSearchParams } from "react-router-dom";
 import { GlobalContext } from "../../../lib/context";
-
-
+import { QuestionCircleOutlined } from '@ant-design/icons';
 
 // const token = localStorage.getItem('cxspsa') || '';
 const useAuth = () => {
@@ -34,7 +33,6 @@ const useAuth = () => {
   return { token, isLoading };
 };
 
-
 interface LicenseData {
   total_licenses: number;
   plan_name: string;
@@ -43,8 +41,8 @@ interface LicenseData {
   licenses_used: number;
   subscription_id: string;
   licenses_to_remove: number;
-
 }
+
 // Define the structure of the license response
 interface LicenseResponse {
   total_licenses: number;
@@ -67,6 +65,7 @@ interface Subscription {
 interface LicenseMap {
   [key: string]: LicenseData;
 }
+
 interface ZohoPlan {
   key: string;
   name: string;
@@ -80,6 +79,7 @@ interface ZohoPlan {
   licenses_used: number;
   total_licenses: number;
 }
+
 interface PlansResponse {
   plans: ZohoPlan[];
 }
@@ -112,7 +112,6 @@ const DashboardTab: React.FC = () => {
   const [form] = Form.useForm();
   const [monthlyPlans, setMonthlyPlans] = useState<OrganizedPlan[]>([]);
   const [yearlyPlans, setYearlyPlans] = useState<OrganizedPlan[]>([]);
-
   const [monthlyLicensePlans, setMonthlyLicensePlans] = useState<LicenseData[]>([]);
   const [yearlyLicensePlans, setYearlyLicensePlans] = useState<LicenseData[]>([]);
   const [licensedPlan, setLicensedPlan] = useState<LicenseData[]>([]);
@@ -130,8 +129,6 @@ const DashboardTab: React.FC = () => {
   const [searchParams] = useSearchParams();
   const hostedId = searchParams.get("hostedpage_id");
   const [billingDetailsLoading, setBillingDetailsLoading] = useState(false);
-
-
 
   // Create an axios instance with authentication
   const api = useMemo(() => {
@@ -286,7 +283,6 @@ const DashboardTab: React.FC = () => {
       // alert(result.message);
       message.success(result.message);
 
-
     } catch (error) {
       // console.error('Error fetching data:', error);
       console.error("Error fetching subscription details:", error.response?.data || error.message);
@@ -338,7 +334,6 @@ const DashboardTab: React.FC = () => {
       }
     }
   };
-
 
   useEffect(() => {
     if (!authLoading && token) {
@@ -487,7 +482,6 @@ const DashboardTab: React.FC = () => {
   const billcardNumber = planBillingData && planBillingData.card_number ? planBillingData.card_number : "";
   const billcardExpiesAt = planBillingData && planBillingData.card_expiry_date ? planBillingData.card_expiry_date : "";
 
-
   const billingColumns = [
     { title: 'Plan', dataIndex: 'field', key: 'field' },
     { title: 'Value', dataIndex: 'value', key: 'value' },
@@ -522,7 +516,7 @@ const DashboardTab: React.FC = () => {
   // Transform the object into an array for Ant Design table
   const planDetailsdataSource = Object.keys(planDetails).map((key, index) => ({
     key: index,
-    name: key,  
+    name: key,
     value: planDetails[key],
   }));
 
@@ -544,7 +538,7 @@ const DashboardTab: React.FC = () => {
       if (response.ok && result.success) {
         // Show success message if the operation was successful
         if (result.redirect_url) {
-          // window.open(result.redirect_url, '_blank');
+          window.open(result.redirect_url, '_blank');
           message.success(result.message || "Subscription updated successfully!");
         }
       } else {
@@ -611,165 +605,131 @@ const DashboardTab: React.FC = () => {
   ];
   const purchaseHistory = planBillingData && planBillingData.purchaseHistory ? planBillingData.purchaseHistory : [];
 
-
-
   return (
     <div className={styles.container}>
       <Spin spinning={loading} tip="Loading...">
         <Space direction="vertical" size="large" className={styles.main}>
-          {/* <Space direction="vertical" size="small" className={styles.main + ' ' + styles.spaceItem}>
-            <Row justify="space-between" align="middle">
-              <Col>
-                <Title level={4}>License Usage </Title>
-              </Col>
-              <Col>
-              
-              </Col>
-              {profile?.is_trial === false && (
-                <Col>
-                <Button type="primary" onClick={updateSubscription} disabled={loading} style={{ marginRight: '10px' }}>
-                  {loading ? ' Updating...' : ' Update Payment Details'}
-                </Button>
-                  <Button type="primary" onClick={showModal}>
-                    Buy New License
-                  </Button>
-                  <Button
-                    type="default"
-                    onClick={openRemoveLicense}
-                    style={{ marginLeft: '10px' }}
-                  >
-                    Remove License
-                  </Button>
-                </Col>
-              )}
-
-            </Row>
-            <Row gutter={24}>
-              <Col span={8} className={styles["row-gap"]}>
-                <Card>
-                  <p className={styles["card-title"]}>{totalLicenses}</p>
-                  <p className={styles["card-description"]}>
-                    Total License Inventory
-                  </p>
-                </Card>
-              </Col>
-              <Col span={8} className={styles["row-gap"]}>
-                <Card>
-                  <p className={styles["card-title"]}>{licensesAvailable}</p>
-                  <p className={styles["card-description"]}>
-                    Available Licenses
-                  </p>
-                </Card>
-              </Col>
-              <Col span={8} className={styles["row-gap"]}>
-                <Card>
-                  <p className={styles["card-title"]}>{licensesUsed}</p>
-                  <p className={styles["card-description"]}>Used Licenses</p>
-                </Card>
-              </Col>
-            </Row>
-          </Space> */}
-
           {/* Updated Billing Section */}
           <Space
-  direction="vertical"
-  size="small"
-  className={styles.main + ' ' + styles.spaceItem}
->
-  {profile?.is_trial === false ? (
-    selectedSubscriptionId ? (
-      <Title level={4}>Plan Details</Title>
-    ) : (
-      <Title level={5}>No active subscriptions found</Title>
-    )
-  ) : profile?.hasCard === false ? (
-    <Title level={5}>
-      You are in a trial period, click the Upgrade button to purchase a license
-    </Title>
-  ) : (
-    <Title level={5}>
-      Your account has been upgraded, your payment will be processed at the end
-      of the trial period. Trial remaining days:{' '}
-      {profile?.trial_remaining_days ?? 'N/A'} day(s)
-    </Title>
-  )}
+            direction="vertical"
+            size="small"
+            className={styles.main + ' ' + styles.spaceItem}
+            data-intro="plan-details"
+          >
+            {profile?.is_trial === false ? (
+              selectedSubscriptionId ? (
+                <Title level={4}>Plan Details</Title>
+              ) : (
+                <Title level={5}>No active subscriptions found</Title>
+              )
+            ) : profile?.hasCard === false ? (
+              <Title level={5}>
+                You are in a trial period, click the Upgrade button to purchase a license
+              </Title>
+            ) : (
+              <Title level={5}>
+                Your account has been upgraded, your payment will be processed at the end
+                of the trial period. Trial remaining days:{' '}
+                {profile?.trial_remaining_days ?? 'N/A'} day(s)
+              </Title>
+            )}
 
-  {/* Billing Details Section */}
-  {selectedSubscriptionId &&
-    (billingDetailsLoading ? (
-      <div style={{ textAlign: 'center', padding: '40px' }}>
-        <Spin size="large" tip="Loading billing details..." />
-      </div>
-    ) : planBillingData ? (
-      <>
-        <Row
-          style={{ paddingLeft: '20px' }}
-          className={styles.main + ' ' + styles.spaceItem}
-        >
-          <Col span={24}>
-            <Title level={5} style={{ color: '#1677ff', textAlign: 'center' }}>{planDetails.Name}</Title>
-            <Title level={5}>Billing Details</Title>
-          </Col>
+            {/* Billing Details Section */}
+            {selectedSubscriptionId &&
+              (billingDetailsLoading ? (
+                <div style={{ textAlign: 'center', padding: '40px' }}>
+                  <Spin size="large" tip="Loading billing details..." />
+                </div>
+              ) : planBillingData ? (
+                <>
+                  <Row
+                    style={{ paddingLeft: '20px' }}
+                    className={styles.main + ' ' + styles.spaceItem}
+                  >
+                    <Col span={24}>
+                      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+                        <div style={{ flex: 1, textAlign: 'center' }}>
+                          <Title level={5} style={{ color: '#1677ff', margin: 0 }}>
+                            {planDetails.Name}
+                          </Title>
+                        </div>
+                        <Button
+                          type="primary"
+                          onClick={updateSubscription}
+                          disabled={loading}
+                          style={{ marginLeft: '10px' }}
+                          data-intro="update-card"
+                        >
+                          {loading ? ' Updating...' : ' Update Payment Details'}
+                        </Button>
+                      </div>
 
-          <Col span={8} style={{ paddingRight: '15px' }}>
-            <Table
-              columns={planColumns}
-              dataSource={planDetailsdataSource}
-              pagination={false}
-              bordered
-              size="small"
-            />
-          </Col>
+                      <Title level={5}>Billing Details</Title>
+                    </Col>
 
-          <Col span={8} style={{ paddingRight: '15px' }}>
-            <Table
-              columns={billingColumns}
-              dataSource={billingData}
-              pagination={false}
-              bordered
-              size="small"
-            />
-          </Col>
+                    <Col span={8} style={{ paddingRight: '15px' }} data-intro="plan-details">
+                      <Table
+                        columns={planColumns}
+                        dataSource={planDetailsdataSource}
+                        pagination={false}
+                        bordered
+                        size="small"
+                      />
+                    </Col>
 
-          <Col span={8}>
-            <Table
-              columns={cardColumns}
-              dataSource={cardData}
-              pagination={false}
-              bordered
-              size="small"
-            />
-          </Col>
-        </Row>
+                    <Col span={8} style={{ paddingRight: '15px' }} data-intro="billing-details">
+                      <Table
+                        columns={billingColumns}
+                        dataSource={billingData}
+                        pagination={false}
+                        bordered
+                        size="small"
+                      />
+                    </Col>
 
-        {/* Purchase History Section */}
-        <Row
-          style={{ paddingLeft: '20px' }}
-          className={styles.main + ' ' + styles.spaceItem}
-        >
-          <Col span={24}>
-            <div className="d-flex justify-content-between">
-              <Title level={5}>License Purchase History</Title>
-            </div>
-            <Table
-              loading={false}
-              columns={purchaseHistoryColumns}
-              dataSource={purchaseHistory}
-              rowKey="transaction_id"
-              pagination={false}
-              bordered
-              size="small"
-            />
-          </Col>
-        </Row>
-      </>
-    ) : null)}
-</Space>
+                    <Col span={8} data-intro="card-details">
+                      <Table
+                        columns={cardColumns}
+                        dataSource={cardData}
+                        pagination={false}
+                        bordered
+                        size="small"
+                      />
+                    </Col>
+                  </Row>
 
-
+                  {/* Purchase History Section */}
+                  <Row
+                    style={{ paddingLeft: '20px' }}
+                    className={styles.main + ' ' + styles.spaceItem}
+                    data-intro="purchase-history"
+                  >
+                    <Col span={24}>
+                      <div className="d-flex justify-content-between">
+                        <Title level={5}>License Purchase History</Title>
+                      </div>
+                      <Table
+                        loading={false}
+                        columns={purchaseHistoryColumns}
+                        dataSource={purchaseHistory}
+                        rowKey="transaction_id"
+                        pagination={false}
+                        bordered
+                        size="small"
+                      />
+                    </Col>
+                  </Row>
+                </>
+              ) : null)}
+          </Space>
 
           {/* Payment History Section */}
-          <Space direction="vertical" size="small" className={styles.main + ' ' + styles.spaceItem}>
+          <Space
+            direction="vertical"
+            size="small"
+            className={styles.main + ' ' + styles.spaceItem}
+            data-intro="payment-history"
+          >
             <Row justify="space-between" align="middle">
               <Col>
                 <Title level={4}>Payment History</Title>
@@ -780,7 +740,7 @@ const DashboardTab: React.FC = () => {
                 <Title level={5}>Your Next Payments</Title>
               </Col>
               <Col>
-                
+
               </Col>
             </Row>
 

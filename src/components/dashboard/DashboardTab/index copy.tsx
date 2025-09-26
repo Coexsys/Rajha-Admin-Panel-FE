@@ -235,7 +235,7 @@ const DashboardTab: React.FC = () => {
         scrollToElement: true,
         scrollPadding: 30,
       })
-      .onBeforeChange(function (targetElement) {
+      .onBeforeChange(function (targetElement:any) {
         // Scroll the target element into view
         if (targetElement) {
           targetElement.scrollIntoView({

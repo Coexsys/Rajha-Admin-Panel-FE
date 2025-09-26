@@ -46,6 +46,8 @@ const SignIn = () => {
   const path = `${process.env.REACT_APP_BASE_URL || ""}`;
   const image_path = path + "/images/header_logo.jpg";
   const baseURL = process.env.REACT_APP_API_BASE_URL || '';
+  const plans_url = `${process.env.REACT_APP_PLAN_URL || ""}`;
+
 
   // Check for hostedpage_id in URL on component mount
   useEffect(() => {
@@ -410,7 +412,7 @@ const SignIn = () => {
 
       <p className="text-secondary">
         Don't have account?{" "}
-        <Link to={`${path}/auth/plans`} className="text-primary">
+        <Link to={`${plans_url}`} className="text-primary">
         {/* <Link to={"https://www.coexsys.com/pricing-2/"} className="text-primary"> */}
           Create an Account
         </Link>

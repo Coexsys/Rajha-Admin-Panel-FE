@@ -17,6 +17,8 @@ const SignUp = () => {
   const path = `${process.env.REACT_APP_BASE_URL || ""}`;
   const baseURL = `${process.env.REACT_APP_BACKEND_URL || ""}api/`;
   const image_path = path + "/images/header_logo.jpg";
+  const plans_url = `${process.env.REACT_APP_PLAN_URL || ""}`;
+
 
   const [formData, setFormData] = useState({
     email: '',
@@ -61,9 +63,9 @@ const SignUp = () => {
   const getDisplayPriceText = () => {
     const displayPrice = getDisplayPrice();
     if (planDetails.isMonthly) {
-      return `${displayPlanName} at ${displayPrice.toFixed(2)} per user/month, Billed monthly`;
+      return `${displayPlanName} at ${displayPrice.toFixed(2)} per month, Billed monthly, Unlimited Users`;
     } else {
-      return `${displayPlanName} at ${displayPrice.toFixed(2)} per user/month, Billed annually`;
+      return `${displayPlanName} at ${displayPrice.toFixed(2)} per month, Billed annually, Unlimited Users`;
     }
   };
   
@@ -180,7 +182,7 @@ const SignUp = () => {
   const handleLicensesChange = (value:any) => {
     setFormData(prev => ({
       ...prev,
-      licenses: value || 5 // Ensure we always have at least 5 licenses
+      licenses: value || 1 // Ensure we always have at least 5 licenses
     }));
     setErrors(prev => ({
       ...prev,
@@ -289,7 +291,7 @@ const SignUp = () => {
         <Space direction="vertical" size="small" className={styles.main}>
           <img src={image_path} alt="logo" className={styles.logo} />
           <p className={styles.leading}>
-            Plan Selected: <span><strong>{displayPlanName}</strong> at ${getDisplayPrice().toFixed(2)} per user/month, Billed {displayinterval.toLowerCase()}</span>
+            Plan Selected: <span><strong>{displayPlanName}</strong> at ${getDisplayPrice().toFixed(2)} per month, Billed {displayinterval.toLowerCase()}, Unlimited Users</span>
           </p>
           
           {/* Trial Benefits Section */}
@@ -388,20 +390,9 @@ const SignUp = () => {
           </button>
           {/* Change Plan Link */}
           <Space direction="vertical" size="small" className={styles.main} style={{ textAlign: 'center', marginTop: '15px' }}>
-            {/* <a 
-              href="https://www.coexsys.com/pricing-2/" 
-              // target="_blank" 
-              rel="noopener noreferrer"
-              style={{ 
-                color: '#1890ff', 
-                textDecoration: 'underline',
-                fontSize: '14px'
-              }}
-            >
-              Select a different plan
-            </a> */}
-                    <Link to={`${path}/auth/plans`} className="text-primary"> Select a different plan </Link>
-
+            <Link to={`${plans_url}`} className="text-primary">
+            Select a different plan        
+            </Link>
           </Space>
         </form>
       </Space>
