@@ -1,6 +1,8 @@
 <h1>Company License Management System</h1>
 
 <p>A simplified license management system where once a <strong>Company</strong> is registered, it automatically receives a <strong>single license</strong>. No further license purchase or removal is required. The Company Admin can then create <strong>unlimited users</strong> under their company.</p>
+<p><em>Note: This branch has no intro.</em></p>
+
 
 <hr/>
 
