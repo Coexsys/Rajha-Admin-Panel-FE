@@ -1,10 +1,13 @@
 <h1>Company License Management System</h1>
 
 <p>A simplified license management system where once a <strong>Company</strong> is registered, it automatically receives a <strong>single license</strong>. No further license purchase or removal is required. The Company Admin can then create <strong>unlimited users</strong> under their company.</p>
-<p><em>Note: This branch has no intro.</em></p>
 
-
-<hr/>
+<h2>🎯 Intro Guide</h2>
+<ul>
+  <li>On first login, the intro automatically starts.</li>
+  <li>A <strong>“?” button</strong> is available on the dashboard to launch the intro anytime.</li>
+  <li>The intro highlights all links, tabs, and key sections of the dashboard with explanations.</li>
+</ul>
 
 <h2>🚀 Features</h2>
 <ul>
