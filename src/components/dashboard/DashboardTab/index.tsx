@@ -653,15 +653,6 @@ const DashboardTab: React.FC = () => {
                             {planDetails.Name}
                           </Title>
                         </div>
-                        <Button
-                          type="primary"
-                          onClick={updateSubscription}
-                          disabled={loading}
-                          style={{ marginLeft: '10px' }}
-                          data-intro="update-card"
-                        >
-                          {loading ? ' Updating...' : ' Update Payment Details'}
-                        </Button>
                       </div>
 
                       <Title level={5}>Billing Details</Title>
@@ -740,7 +731,15 @@ const DashboardTab: React.FC = () => {
                 <Title level={5}>Your Next Payments</Title>
               </Col>
               <Col>
-
+                <Button
+                  type="primary"
+                  onClick={updateSubscription}
+                  disabled={loading}
+                  style={{ marginLeft: '10px' }}
+                  data-intro="update-card"
+                >
+                  {loading ? ' Updating...' : ' Update Payment Details'}
+                </Button>
               </Col>
             </Row>
 

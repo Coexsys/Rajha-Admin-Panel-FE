@@ -122,15 +122,6 @@ const Dashboard: React.FC<DashboardProps> = () => {
     // Billing-related steps that trial users should skip
     const billingSteps = [
       {
-        element: '[data-intro="update-card"]',
-        popover: {
-          title: 'Update Card Details',
-          description: 'Use this button to update your payment method. This will redirect you to a secure payment page where you can modify your billing information.',
-          side: "bottom" as const,
-          align: 'start' as const
-        }
-      },
-      {
         element: '[data-intro="plan-details"]',
         popover: {
           title: 'Plan Details Section',
@@ -165,7 +156,7 @@ const Dashboard: React.FC<DashboardProps> = () => {
           side: "top" as const,
           align: 'start' as const
         }
-      }
+      },
     ];
 
     // Final steps that all users see
@@ -180,7 +171,16 @@ const Dashboard: React.FC<DashboardProps> = () => {
           side: "top" as const,
           align: 'start' as const
         }
-      }
+      },
+      {
+        element: '[data-intro="update-card"]',
+        popover: {
+          title: 'Update Card Details',
+          description: 'Use this button to update your payment method. This will redirect you to a secure payment page where you can modify your billing information.',
+          side: "bottom" as const,
+          align: 'start' as const
+        }
+      },
     ];
 
     // For trial users, skip billing steps

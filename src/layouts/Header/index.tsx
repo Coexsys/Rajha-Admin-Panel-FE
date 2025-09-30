@@ -158,11 +158,11 @@ const Header: React.FC<HeaderProps> = ({ onHelpClick, showHelp = false }) => {
           Dashboard
         </Button>
                 
-        <TrialUpdate/>
+        {/* <TrialUpdate/> */}
                 
         <Flex align="center" gap={4}>
           {/* Show update subscription button for trial users */}
-          {profile?.is_trial === true && (
+          {/* {profile?.is_trial === true && (
             <Button
               type="primary"
               onClick={updateSubscription}
@@ -174,9 +174,9 @@ const Header: React.FC<HeaderProps> = ({ onHelpClick, showHelp = false }) => {
                  marginLeft: '10px'
               }}
             >
-              {loading ? ' Updating...' : ' Update Card'}
+              {loading ? ' Updating...' : ' UPDATE CARD'}
             </Button>
-          )}
+          )} */}
           
           <Button
             type="link"
@@ -188,20 +188,19 @@ const Header: React.FC<HeaderProps> = ({ onHelpClick, showHelp = false }) => {
           {/* <Notification /> */}
                     
           {/* Show help button when on dashboard page AND user is not on trial */}
-          {shouldShowHelp && (
-            <Button
-              type="primary"
-              shape="circle"
-              icon={<QuestionCircleOutlined />}
-              onClick={handleHelpClick}
-              title="Start complete guided tour"
-              style={{ 
-                backgroundColor: '#c30a6e',
-                borderColor: '#c30a6e',
-                boxShadow: '0 2px 4px rgba(0,0,0,0.1)'
-              }}
-            />
-          )}
+          {/* {shouldShowHelp && ( */}
+           <Button
+           className={styles.pushable}
+            onClick={handleHelpClick}
+            title="Start complete guided tour"
+          >
+            <span className={styles.shadow}></span>
+            <span className={styles.edge}></span>
+            <span className={styles.front}>
+              Take a Tour
+            </span>
+          </Button>
+          {/* )} */}
                     
           <ProfileButton />
         </Flex>
