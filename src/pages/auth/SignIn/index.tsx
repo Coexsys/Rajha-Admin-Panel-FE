@@ -1,7 +1,7 @@
 import { useContext, useState, useEffect } from "react";
 import { Link } from "react-router-dom";
 import { Card, Button, Input } from "../../../components/common";
-import { Checkbox, message } from 'antd';
+import { Checkbox, message, Alert } from 'antd';
 import { GlobalContext } from "../../../lib/context";
 import { IconMail, IconLock, IconShieldLock } from "@tabler/icons-react";
 import request from "../../../utils/request";
@@ -53,18 +53,18 @@ const SignIn = () => {
   useEffect(() => {
     const urlParams = new URLSearchParams(location.search);
     const hostedPageId = urlParams.get('hostedpage_id');
-     if (hostedPageId) {
-          message.success({
-            content: "Thank you for upgrading your trial. Your subscription details have been updated and an email has been sent. Please sign in again using your credentials below",
-            duration: 5, // Show for 5 seconds
-          });
-    
-          // Optional: Clean up the URL by removing the parameter after showing the message
-          setTimeout(() => {
-            const newUrl = window.location.pathname;
-            window.history.replaceState({}, document.title, newUrl);
-          }, 100); // Small delay to ensure message is shown first
-        }
+    if (hostedPageId) {
+      message.success({
+        content: "Thank you for upgrading your trial. Your subscription details have been updated and an email has been sent. Please sign in again using your credentials below",
+        duration: 5, // Show for 5 seconds
+      });
+
+      // Optional: Clean up the URL by removing the parameter after showing the message
+      setTimeout(() => {
+        const newUrl = window.location.pathname;
+        window.history.replaceState({}, document.title, newUrl);
+      }, 100); // Small delay to ensure message is shown first
+    }
   }, [location.search]);
 
   // Function to check if error message indicates trial-related issues
@@ -74,7 +74,7 @@ const SignIn = () => {
       "You have 1 day remaining in your trial.",
       "Your Subscription had been Trial Expired."
     ];
-    
+
     return trialMessages.some(msg => errorMessage.includes(msg));
   };
 
@@ -151,7 +151,7 @@ const SignIn = () => {
       } else {
         const errorMessage = error.message || error.error || '';
         const isTrialError = checkTrialError(errorMessage);
-        
+
         setError({
           email: "",
           password: "",
@@ -192,7 +192,7 @@ const SignIn = () => {
       console.log(result.user?.hasCard === false && result.user?.is_trial === true)
       if (result.user?.hasCard === false) {
         if (result.user?.is_trial === true) {
-          <TrialUpdate/>
+          <TrialUpdate />
         }
       }
       // if (result.user?.hasCard === false && result.user?.is_trial === true) {
@@ -256,10 +256,10 @@ const SignIn = () => {
   // Component to render error messages
   const renderErrorMessage = () => {
     if (!error.other) return null;
-    
+
     // Check if this is a trial-related error
     const isTrialError = error.isTrialExpired || error.isTrialPeriodExpired || checkTrialError(error.other);
-    
+
     if (isTrialError) {
       // Special styling for trial-related errors
       return (
@@ -274,12 +274,12 @@ const SignIn = () => {
                 style={{
                   textDecoration: 'underline',
                   color: '#066fd1',
-                    background: 'inherit',
-                    border: 'none',
-                    cursor: upgradeLoading ? 'not-allowed' : 'pointer',
-                    padding: '2px 4px',
-                    borderRadius: '4px',
-                    fontWeight: 'bold',
+                  background: 'inherit',
+                  border: 'none',
+                  cursor: upgradeLoading ? 'not-allowed' : 'pointer',
+                  padding: '2px 4px',
+                  borderRadius: '4px',
+                  fontWeight: 'bold',
                 }}
               >
                 {upgradeLoading ? 'Updating...' : 'Upgrade your Subscription'}
@@ -293,7 +293,7 @@ const SignIn = () => {
         </div>
       );
     }
-    
+
     // Default styling for all other errors
     return (
       <div>
@@ -369,6 +369,12 @@ const SignIn = () => {
         ) : (
           <form onSubmit={handleOTPVerify}>
             <p className="mb-2">Enter OTP sent to your email</p>
+            <Alert
+              message="Your OTP has been sent to your registered email. It is valid for 15 minutes, after which you'll need to log in again."
+              type="warning"
+              showIcon
+              className="mb-4 text-sm"
+            />
             <Input
               type="text"
               value={otp}
@@ -413,7 +419,7 @@ const SignIn = () => {
       <p className="text-secondary">
         Don't have account?{" "}
         <Link to={`${plans_url}`} className="text-primary">
-        {/* <Link to={"https://www.coexsys.com/pricing-2/"} className="text-primary"> */}
+          {/* <Link to={"https://www.coexsys.com/pricing-2/"} className="text-primary"> */}
           Create an Account
         </Link>
       </p>
