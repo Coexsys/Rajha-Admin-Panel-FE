@@ -122,15 +122,6 @@ const Dashboard: React.FC<DashboardProps> = () => {
     // Billing-related steps that trial users should skip
     const billingSteps = [
       {
-        element: '[data-intro="update-card"]',
-        popover: {
-          title: 'Update Card Details',
-          description: 'Use this button to update your payment method. This will redirect you to a secure payment page where you can modify your billing information.',
-          side: "bottom" as const,
-          align: 'start' as const
-        }
-      },
-      {
         element: '[data-intro="plan-details"]',
         popover: {
           title: 'Plan Details Section',
@@ -163,6 +154,15 @@ const Dashboard: React.FC<DashboardProps> = () => {
           title: 'License Purchase History',
           description: 'Track all your license purchases with detailed transaction information including transaction IDs, dates, types, status, and amounts. This provides a complete audit trail of your license acquisitions.',
           side: "top" as const,
+          align: 'start' as const
+        }
+      },
+      {
+        element: '[data-intro="update-card"]',
+        popover: {
+          title: 'Update Card Details',
+          description: 'Use this button to update your payment method. This will redirect you to a secure payment page where you can modify your billing information.',
+          side: "bottom" as const,
           align: 'start' as const
         }
       }

@@ -112,7 +112,10 @@ const TrialUpdate: React.FC = () => {
 
   return (
     <div style={{ padding: "10px", width: "300px", textAlign: "center" }}>
-      <Button size="small" onClick={showModal} style={{ backgroundColor: 'red', color: 'white', border: 'none' }}
+      <Button size="small" onClick={showModal} style={{  backgroundColor: '#c30a6e',
+                borderColor: '#c30a6e', color:'white',
+                boxShadow: '0 2px 4px rgba(0,0,0,0.1)',
+                 marginLeft: '10px' }}
       >
         <b>UPGRADE</b>
       </Button>

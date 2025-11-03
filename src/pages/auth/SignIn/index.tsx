@@ -72,7 +72,7 @@ const SignIn = () => {
     const trialMessages = [
       "Valid credit card information is required.",
       "You have 1 day remaining in your trial.",
-      "Your Subscription had been Trial Expired."
+      "Your Free Trial is Expired."
     ];
     
     return trialMessages.some(msg => errorMessage.includes(msg));
